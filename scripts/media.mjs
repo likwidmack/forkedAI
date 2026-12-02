@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { hostPath } from "./paths.mjs";
+import { hostPath, ollamaStorePath } from "./paths.mjs";
 import { bridgeInitExitCode, ensureWebuiDirBridges } from "./webui-share.mjs";
 
 const storage = JSON.parse(readFileSync(new URL("../config/storage.json", import.meta.url), "utf8"));
@@ -46,7 +46,7 @@ if (command === "init") {
   }
   mkdirSync(path.join(modelsRoot, "inbox"), { recursive: true });
   // Ollama's blob/manifest store (compose mounts it at /root/.ollama/models).
-  mkdirSync(path.join(modelsRoot, "models"), { recursive: true });
+  mkdirSync(ollamaStorePath(modelsRoot), { recursive: true });
   mkdirSync(path.join(pluginsRoot, "inbox"), { recursive: true });
   for (const subdir of pluginLayoutDirs()) {
     mkdirSync(path.join(pluginsRoot, subdir), { recursive: true });
