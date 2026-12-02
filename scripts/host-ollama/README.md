@@ -40,7 +40,7 @@ The wrapper:
 - refuses when Compose GPU-exclusive services (`localai`, `stable-diffusion`,
   `comfy-backend`, `ollama`) are running, unless `--allow-gpu-share` or
   `GAIC_GPU_EXCLUSIVE=false`
-- sets `OLLAMA_MODELS` from hub `MODEL_ROOT` (`config/storage.json`) when unset
+- sets `OLLAMA_MODELS` to `MODEL_ROOT/models` (`config/storage.json`) when unset
   (skip with `--skip-model-root`)
 
 ## Scripts
@@ -62,8 +62,8 @@ From the repository root (Git Bash / WSL / Linux / macOS):
 chmod +x scripts/host-ollama/*.sh
 
 # Share Compose blobs (optional but recommended on this hub)
-# Windows example — match config/storage.json MODEL_ROOT:
-#   export OLLAMA_MODELS=/c/gaic/models
+# Windows example — MODEL_ROOT from config/storage.json, plus /models:
+#   export OLLAMA_MODELS=/c/gaic/models/models
 # Then pull once and create variants in that store:
 ollama pull llama3.1:8b
 
@@ -95,9 +95,9 @@ Modelfiles land under `./modelfiles/` relative to the current working directory
 
 ## Storage caveat
 
-Compose mounts hub `MODEL_ROOT` at `/root/.ollama`. Host `ollama` uses
-`OLLAMA_MODELS` or `~/.ollama` unless you point it at the same root. Without
-that alignment, host `pull`/`create` and Compose `npm run ollama -- list` see
+Compose mounts `MODEL_ROOT/models` at `/root/.ollama/models`. Host `ollama`
+uses `OLLAMA_MODELS` or `~/.ollama/models` unless you point it at that same
+folder. Without that alignment, host `pull`/`create` and Compose `npm run ollama -- list` see
 different stores. `npm run ollama:host` sets `OLLAMA_MODELS` automatically when
 possible.
 

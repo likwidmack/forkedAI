@@ -177,7 +177,7 @@
           "id": "models-root",
           "kind": "directory",
           "storageRoot": "models",
-          "purpose": "Shared model root (MODEL_ROOT); Ollama mounts this as /root/.ollama"
+          "purpose": "Shared model root (MODEL_ROOT); Ollama mounts only MODEL_ROOT/models as /root/.ollama/models"
         }
       ],
       "stronglyRecommended": []

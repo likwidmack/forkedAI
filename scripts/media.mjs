@@ -45,12 +45,14 @@ if (command === "init") {
     mkdirSync(path.join(modelsRoot, "inbox", subdir), { recursive: true });
   }
   mkdirSync(path.join(modelsRoot, "inbox"), { recursive: true });
+  // Ollama's blob/manifest store (compose mounts it at /root/.ollama/models).
+  mkdirSync(path.join(modelsRoot, "models"), { recursive: true });
   mkdirSync(path.join(pluginsRoot, "inbox"), { recursive: true });
   for (const subdir of pluginLayoutDirs()) {
     mkdirSync(path.join(pluginsRoot, subdir), { recursive: true });
     mkdirSync(path.join(pluginsRoot, "inbox", subdir), { recursive: true });
   }
-  for (const subdir of ["caddy/data", "localai/data", "localai/backends", "localai/configuration", "private-gpt", "stable-diffusion/data", "stable-diffusion/repositories", "comfy/input", "comfy/user"]) mkdirSync(path.join(hostPath(storage.roots.runtime), subdir), { recursive: true });
+  for (const subdir of ["caddy/data", "localai/data", "localai/backends", "localai/configuration", "private-gpt", "stable-diffusion/data", "stable-diffusion/repositories", "comfy/input", "comfy/user", "ollama"]) mkdirSync(path.join(hostPath(storage.roots.runtime), subdir), { recursive: true });
   const authSnippet = path.join(hostPath(storage.roots.runtime), "caddy", "gateway-auth.caddy");
   if (!existsSync(authSnippet)) {
     const emptyAuth = readFileSync(new URL("../docker/gateway-auth.empty.caddy", import.meta.url), "utf8");

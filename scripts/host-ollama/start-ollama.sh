@@ -6,8 +6,8 @@
 # Do not set OLLAMA_HOST=0.0.0.0 without firewall, auth, and rollback planning
 # (see docs/network-security.md).
 #
-# Blob store: set OLLAMA_MODELS to the hub MODEL_ROOT (see config/storage.json)
-# if you want host create/serve to share Compose blobs. Otherwise host Ollama
+# Blob store: set OLLAMA_MODELS to MODEL_ROOT/models (MODEL_ROOT from
+# config/storage.json) if you want host create/serve to share Compose blobs. Otherwise host Ollama
 # uses its own default store (~/.ollama), separate from the managed profile.
 
 set -euo pipefail

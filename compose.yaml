@@ -350,7 +350,11 @@ services:
       OLLAMA_KV_CACHE_TYPE: ${OLLAMA_KV_CACHE_TYPE:-q8_0}
       OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-5m}
     volumes:
-      - {type: bind, source: "${MODEL_ROOT:-/mnt/c/gaic/models}", target: /root/.ollama}
+      # Only Ollama's own store is writable; the rest of MODEL_ROOT stays out of
+      # reach. Ollama's identity key (id_ed25519) lives in runtime state, not
+      # in the shared model tree. Host `npm run ollama:host` uses the same store.
+      - {type: bind, source: "${MODEL_ROOT:-/mnt/c/gaic/models}/models", target: /root/.ollama/models}
+      - {type: bind, source: "${RUNTIME_ROOT:-/mnt/e/data/forkedAI/runtime}/ollama", target: /root/.ollama}
     deploy:
       resources:
         reservations:

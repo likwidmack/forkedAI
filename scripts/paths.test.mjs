@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { expandHome, hostPath, isAutoComputeEnv, pathFlavor, pathKey, pathModule, resolveComputeMode, usesPosixPaths } from "./paths.mjs";
+import { expandHome, hostPath, isAutoComputeEnv, ollamaStorePath, pathFlavor, pathKey, pathModule, resolveComputeMode, usesPosixPaths } from "./paths.mjs";
 
 describe("expandHome", () => {
   it("expands ~/ relative paths with os.homedir()", () => {
@@ -88,5 +88,12 @@ describe("isAutoComputeEnv", () => {
     assert.equal(isAutoComputeEnv({ GAIC_COMPUTE: " AUTO " }), true);
     assert.equal(isAutoComputeEnv({ GAIC_COMPUTE: "nvidia" }), false);
     assert.equal(isAutoComputeEnv({ GAIC_COMPUTE: "cpu" }), false);
+  });
+});
+
+describe("ollamaStorePath", () => {
+  it("places the Ollama store under MODEL_ROOT/models for both path flavors", () => {
+    assert.equal(ollamaStorePath(String.raw`C:\gaic\models`, "windows"), String.raw`C:\gaic\models\models`);
+    assert.equal(ollamaStorePath("/mnt/c/gaic/models", "wsl"), "/mnt/c/gaic/models/models");
   });
 });

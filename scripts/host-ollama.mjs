@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { hostPath, resolveComputeMode } from "./paths.mjs";
+import { hostPath, ollamaStorePath, resolveComputeMode } from "./paths.mjs";
 import { assertHostOllamaGpuPreflight } from "./stack-policy.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -104,7 +104,8 @@ Flags (consumed by this wrapper, not the shell scripts):
 
 This wrapper:
   • refuses when Compose GPU-exclusive services are running (unless --allow-gpu-share)
-  • sets OLLAMA_MODELS to hub MODEL_ROOT so host blobs can share Compose storage
+  • sets OLLAMA_MODELS to MODEL_ROOT/models, the same store Compose mounts at
+    /root/.ollama/models, so host and container share blobs
 `);
 }
 
@@ -121,8 +122,9 @@ function resolveModelRootEnv(flags) {
     );
     return {};
   }
-  console.log(`OK  Setting OLLAMA_MODELS=${modelRoot} (hub MODEL_ROOT)`);
-  return { OLLAMA_MODELS: modelRoot };
+  const store = ollamaStorePath(modelRoot);
+  console.log(`OK  Setting OLLAMA_MODELS=${store} (shared with the Compose ollama profile)`);
+  return { OLLAMA_MODELS: store };
 }
 
 function main() {

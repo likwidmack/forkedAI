@@ -280,7 +280,7 @@ print_info "Checking for ${BASE_TAG}..."
 if ! ollama list 2>/dev/null | awk -v tag="$BASE_TAG" 'NR > 1 && $1 == tag { found=1 } END { exit !found }'; then
   print_error "Model not found locally!"
   echo ""
-  print_info "Pull it first (host store — set OLLAMA_MODELS to MODEL_ROOT to share Compose blobs):"
+  print_info "Pull it first (host store — set OLLAMA_MODELS to MODEL_ROOT/models to share Compose blobs):"
   echo "  ollama pull ${BASE_TAG}"
   echo ""
   print_info "Managed Compose alternative:"

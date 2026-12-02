@@ -53,6 +53,13 @@ export function pathModule(flavor = pathFlavor()) {
   return flavor === "windows" ? path.win32 : path.posix;
 }
 
+/** Ollama blob/manifest store under MODEL_ROOT; compose mounts it at /root/.ollama/models. */
+export const OLLAMA_STORE_SUBDIR = "models";
+
+export function ollamaStorePath(modelRoot, flavor = pathFlavor()) {
+  return pathModule(flavor).join(modelRoot, OLLAMA_STORE_SUBDIR);
+}
+
 /** @returns {boolean} */
 export function detectNvidiaSmi(spawn = spawnSync) {
   try {

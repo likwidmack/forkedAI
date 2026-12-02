@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { gatewayAuthSnippetHasBasicAuth } from "./gateway-policy.mjs";
+import { OLLAMA_STORE_SUBDIR } from "./paths.mjs";
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
 const config = JSON.parse(readFileSync(new URL("../config/repos.json", import.meta.url)));
 const accounts = JSON.parse(readFileSync(new URL("../config/accounts.json", import.meta.url)));
@@ -191,6 +192,9 @@ const storageBindings = {
 };
 for (const [variable, root] of Object.entries(storageBindings)) if (!compose.includes(`\${${variable}:-${storage.roots[root].pathWsl}}`)) throw new Error(`Compose storage default for ${variable} does not match config/storage.json`);
 if (compose.includes(storage.roots.mediaBackup.pathWsl) || compose.includes("MEDIA_BACKUP_ROOT")) throw new Error("Media backup storage must remain host-only and must not be mounted by Compose");
+const ollamaStoreMount = `\${MODEL_ROOT:-${storage.roots.models.pathWsl}}/${OLLAMA_STORE_SUBDIR}", target: /root/.ollama/models}`;
+if (!compose.includes(ollamaStoreMount)) throw new Error("Compose ollama must mount only MODEL_ROOT/" + OLLAMA_STORE_SUBDIR + " at /root/.ollama/models (shared with npm run ollama:host)");
+if (compose.includes(`\${MODEL_ROOT:-${storage.roots.models.pathWsl}}", target: /root/.ollama}`)) throw new Error("Compose ollama must not mount the whole MODEL_ROOT");
 for (const service of stack.services) if (!compose.includes(`  ${service.name}:`)) throw new Error(`Compose is missing ${service.name}`);
 for (const service of gpuExclusive.services) if (!compose.includes(`  ${service}:`)) throw new Error(`GPU exclusive service ${service} is missing from Compose`);
 // Cross-check config/stack.json services[].buildable against whether the service actually has a
