@@ -149,13 +149,6 @@ else
 fi
 NUM_THREADS=$((CPU_CORES > 4 ? CPU_CORES - 4 : 1))
 
-if ! command -v ollama >/dev/null 2>&1; then
-  print_error "ollama not found on PATH"
-  echo "Install a host Ollama binary, or use the managed profile:" >&2
-  echo "  npm run stack -- switch ollama" >&2
-  exit 1
-fi
-
 while [[ $# -gt 0 ]]; do
   case $1 in
     -m|--model)
@@ -240,6 +233,28 @@ fi
 
 if ! [[ "$VRAM_GB" =~ ^[0-9]+$ ]] || [ "$VRAM_GB" -lt 1 ]; then
   print_error "Invalid --vram value: ${VRAM_GB}"
+  exit 1
+fi
+
+if ! [[ "$CONTEXT_SIZE" =~ ^[0-9]+$ ]] || [ "$CONTEXT_SIZE" -lt 1 ]; then
+  print_error "Invalid --context-size value: ${CONTEXT_SIZE}"
+  exit 1
+fi
+
+if ! [[ "$BATCH_SIZE" =~ ^[0-9]+$ ]] || [ "$BATCH_SIZE" -lt 1 ]; then
+  print_error "Invalid --batch-size value: ${BATCH_SIZE}"
+  exit 1
+fi
+
+if ! [[ "$NUM_THREADS" =~ ^[0-9]+$ ]] || [ "$NUM_THREADS" -lt 1 ]; then
+  print_error "Invalid --num-threads value: ${NUM_THREADS}"
+  exit 1
+fi
+
+if ! command -v ollama >/dev/null 2>&1; then
+  print_error "ollama not found on PATH"
+  echo "Install a host Ollama binary, or use the managed profile:" >&2
+  echo "  npm run stack -- switch ollama" >&2
   exit 1
 fi
 
