@@ -289,6 +289,11 @@ if (!dockerScript.includes("models-refresh") || !dockerScript.includes("printMod
   throw new Error("docker.mjs must implement models-refresh and print a switch hint for inference/rag/ollama");
 }
 if (!caddyfile.includes("tls internal") || !caddyfile.includes("admin off")) throw new Error("Caddy must use its internal CA with the admin API disabled");
+const caddySecurity = caddyfile.slice(caddyfile.indexOf("(local_security)"), caddyfile.indexOf("(bridge_upstream)"));
+for (const setting of ["log {", "output file /data/access.log", "roll_size 10MiB", "roll_keep 5", "format json"]) {
+  if (!caddySecurity.includes(setting)) throw new Error("Caddy local_security must define the rolled JSON access log (missing '" + setting + "')");
+}
+if (caddyfile.includes("log_credentials")) throw new Error("Caddy must not enable log_credentials; access logs must keep credentials redacted");
 if (!compose.includes("gateway-auth.caddy")) throw new Error("Compose must mount the gateway-auth snippet");
 if (!envKeys.has("GATEWAY_HOSTNAME")) throw new Error(".env.example is missing GATEWAY_HOSTNAME");
 const emptyAuth = readFileSync(new URL("../docker/gateway-auth.empty.caddy", import.meta.url), "utf8");

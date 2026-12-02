@@ -15,6 +15,15 @@ import /etc/caddy/snippets/gateway-auth.caddy
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
 	}
+	# Access log (rolled JSON). Request bodies are never logged and credentials
+	# stay redacted because credential logging is deliberately left off.
+	log {
+		output file /data/access.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+		format json
+	}
 }
 
 # Re-probe Docker DNS after backend recreate; fail_duration clears stale dials
