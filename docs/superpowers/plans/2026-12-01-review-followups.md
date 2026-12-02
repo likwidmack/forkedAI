@@ -33,11 +33,13 @@
 ### Task 1: Gateway access log and network-security doc accuracy
 
 **Files:**
+
 - Modify: `docker/Caddyfile` (`(local_security)` snippet)
 - Modify: `scripts/validate.mjs` (Caddy checks near the existing `tls internal` / `admin off` check)
 - Modify: `docs/network-security.md:60-100`
 
 **Interfaces:**
+
 - Produces: `(local_security)` containing a `log` block; later tasks add to the same snippet.
 
 - [ ] **Step 1: Add the failing validation checks** to `scripts/validate.mjs`, next to the existing `tls internal` check. Fail with a clear message unless the `(local_security)` snippet text contains all of: `log {`, `output file /data/access.log`, `roll_size 10MiB`, `roll_keep 5`, `format json`. Also fail if the Caddyfile contains `log_credentials`.
@@ -67,11 +69,13 @@ MSYS_NO_PATHCONV=1 docker run --rm --network none \
 ### Task 2: Cross-site write guard
 
 **Files:**
+
 - Modify: `docker/Caddyfile` (`(local_security)` snippet)
 - Modify: `scripts/validate.mjs`
 - Modify: `docs/network-security.md` (new paragraph)
 
 **Interfaces:**
+
 - Consumes: the `(local_security)` snippet from Task 1.
 
 - [ ] **Step 1: Add the failing validation check:** the `(local_security)` snippet must define a named matcher `@cross_site_write` and contain a `respond @cross_site_write` line with status `403`. Fail if any line uses `error @cross_site_write` (it would trigger `handle_errors` and reach Ollama).
@@ -91,13 +95,13 @@ MSYS_NO_PATHCONV=1 docker run -d --name gaic-caddy-probe --network none \
 
 Then use `docker exec gaic-caddy-probe wget -S --no-check-certificate -O- ...` (busybox wget; status is in the `-S` headers) against `https://localhost:8443/v1/chat/completions` and `https://localhost:8446/prompt`. Expected statuses:
 
-| Request | Expected |
-| --- | --- |
-| `POST` with `Origin: https://evil.example` to 8443 | exactly `403` |
-| `POST` with `Origin: https://evil.example` to 8446 | exactly `403` |
+| Request                                              | Expected                              |
+| ---------------------------------------------------- | ------------------------------------- |
+| `POST` with `Origin: https://evil.example` to 8443   | exactly `403`                         |
+| `POST` with `Origin: https://evil.example` to 8446   | exactly `403`                         |
 | `POST` with `Origin: https://localhost:8446` to 8446 | not `403` (a 502 is fine: no backend) |
-| `POST` with no `Origin` to 8443 | not `403` |
-| `GET` with `Origin: https://evil.example` to 8443 | not `403` |
+| `POST` with no `Origin` to 8443                      | not `403`                             |
+| `GET` with `Origin: https://evil.example` to 8443    | not `403`                             |
 
 Remove the container with `docker rm -f gaic-caddy-probe`. Put the five observed statuses in the report.
 
@@ -110,21 +114,53 @@ Remove the container with `docker rm -f gaic-caddy-probe`. Put the five observed
 ### Task 3: `repos:update` refuses non-default branches
 
 **Files:**
+
 - Create: `scripts/repo-policy.mjs`
 - Create: `scripts/repo-policy.test.mjs`
 - Modify: `scripts/repos.mjs:44-50`, `package.json` (`test:unit`)
 
 **Interfaces:**
+
 - Produces: `export function assertUpdatable({ branch, upstreamDefault, dirty })` in `scripts/repo-policy.mjs`. It returns nothing and throws `Error` with a message containing the fork's branch and the upstream default.
 
 - [ ] **Step 1: Write the failing tests** in `scripts/repo-policy.test.mjs`:
 
 ```js
-assert.doesNotThrow(() => assertUpdatable({ branch: "main", upstreamDefault: "main", dirty: false }));
-assert.throws(() => assertUpdatable({ branch: "feat/x", upstreamDefault: "main", dirty: false }), /feat\/x.*main|main.*feat\/x/);
-assert.throws(() => assertUpdatable({ branch: "(detached)", upstreamDefault: "main", dirty: false }), /detached/);
-assert.throws(() => assertUpdatable({ branch: "main", upstreamDefault: "main", dirty: true }), /dirty/);
-assert.throws(() => assertUpdatable({ branch: "master", upstreamDefault: "main", dirty: false }), /master/);
+assert.doesNotThrow(() =>
+  assertUpdatable({ branch: "main", upstreamDefault: "main", dirty: false }),
+);
+assert.throws(
+  () =>
+    assertUpdatable({
+      branch: "feat/x",
+      upstreamDefault: "main",
+      dirty: false,
+    }),
+  /feat\/x.*main|main.*feat\/x/,
+);
+assert.throws(
+  () =>
+    assertUpdatable({
+      branch: "(detached)",
+      upstreamDefault: "main",
+      dirty: false,
+    }),
+  /detached/,
+);
+assert.throws(
+  () =>
+    assertUpdatable({ branch: "main", upstreamDefault: "main", dirty: true }),
+  /dirty/,
+);
+assert.throws(
+  () =>
+    assertUpdatable({
+      branch: "master",
+      upstreamDefault: "main",
+      dirty: false,
+    }),
+  /master/,
+);
 ```
 
 - [ ] **Step 2: Run** `node --test scripts/repo-policy.test.mjs`. Expected: FAIL (module missing).
@@ -138,6 +174,7 @@ assert.throws(() => assertUpdatable({ branch: "master", upstreamDefault: "main",
 ### Task 4: Validate numeric Modelfile options
 
 **Files:**
+
 - Modify: `scripts/host-ollama/create-gpu-model.sh` (validation block near lines 236-245)
 
 This host has a real `ollama` on PATH. A valid invocation of this script runs `ollama show` and `ollama create`, so **only ever run it with an invalid value** that must exit before those calls, plus `--help` and `bash -n`.
@@ -162,9 +199,11 @@ This host has a real `ollama` on PATH. A valid invocation of this script runs `o
 ### Task 5: Smoke matrix survives a failed profile switch
 
 **Files:**
+
 - Modify: `scripts/docker.mjs` (`run`, `compose`, `switchProfile`, `runSmokeMatrix`)
 
 **Interfaces:**
+
 - Produces: an `exitOnFailure` option (default `true`) on `run()`. With `false`, `run()` throws `Error("<program> exited with <status>")` instead of calling `process.exit`. `switchProfile(profile, { ..., throwOnFailure = false })` passes it through to every `compose()` call it makes.
 
 - [ ] **Step 1: Implement the option.** Existing callers keep today's behavior. In `runSmokeMatrix`, call `switchProfile(item.profile, { throwOnFailure: true })` inside `try`. On error, print `FAIL  switch <profile>: <message>`, count a failure, and `continue` to the next step. The existing summary and exit code then cover it.
@@ -181,6 +220,7 @@ This host has a real `ollama` on PATH. A valid invocation of this script runs `o
 ### Task 6: Fork identity and checkout path
 
 **Files:**
+
 - Modify: `config/accounts.json`, `scripts/validate.mjs`
 - Modify: `AGENTS.md:11,39-41`, `README.md:56`, `docs/architecture.md:13`
 - Modify: `docs/comfyui-docker-setup.md:43,79`, `docs/privategpt-docker-setup.md:31`, `docs/stable-diffusion-docker-setup.md:30`, `.env.example:13`
@@ -205,6 +245,7 @@ This host has a real `ollama` on PATH. A valid invocation of this script runs `o
 ### Task 7: Mark design history and fix indexes
 
 **Files:**
+
 - Modify: the six files in `docs/superpowers/plans/` and `docs/plans/2026-08-30-001-feature-unified-inference-api-plan.md`
 - Modify: the nine files in `docs/superpowers/specs/` except `2026-12-01-review-followups-design.md`
 - Modify: `docs/README.md` ("Design history"), `README.md` (documentation index table near line 283)
@@ -224,6 +265,7 @@ This host has a real `ollama` on PATH. A valid invocation of this script runs `o
 ### Task 8: Link instead of copy; readability
 
 **Files:**
+
 - Modify: `docs/comfyui-docker-setup.md:55-58,150-160`, `docs/models.md:~118`, `docs/container-operations.md:~359`, `.agents/skills/gaic-model-storage/SKILL.md:~10-16`
 - Modify: `docs/resource-utilization.md:~159-163` (Ollama env table), `docs/localai-docker-setup.md:109`, `docs/container-operations.md:136,140,142,160`, `.env.example:~87`
 

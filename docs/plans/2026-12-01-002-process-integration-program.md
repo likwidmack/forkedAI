@@ -16,6 +16,7 @@ Files to touch: as listed per task in the follow-up plan, plus
 `docs/diagrams/`.
 
 #### Step 1.1: Run the 8-task follow-up plan (Size: M, already sliced)
+
 - Acceptance criteria: each task's own checks pass; the whole-branch review is clean.
 - Verification command: `npm test`
 - Files likely touched: see the follow-up plan.
@@ -23,6 +24,7 @@ Files to touch: as listed per task in the follow-up plan, plus
 - Blocked by: none
 
 #### Step 1.2: Land the architecture diagram (Size: XS)
+
 - Acceptance criteria: `docs/diagrams/architecture.archgram.yaml` and `.svg` are committed; `archgram check` passes; the README links the SVG with alt text.
 - Verification command: `npx --yes --loglevel=error archgram@0.10.1 check docs/diagrams/architecture.archgram.yaml`
 - Files likely touched: `docs/diagrams/*`, `README.md`
@@ -30,6 +32,7 @@ Files to touch: as listed per task in the follow-up plan, plus
 - Blocked by: none
 
 #### Step 1.3: Correct the write-access claim outside the repo (Size: XS)
+
 - Acceptance criteria: the Claude doc and the scratch HTML diagram say engines may write `inbox/` and Ollama writes its own store.
 - Verification command: read back the doc section and the HTML card text.
 - Files likely touched: none in the repo.
@@ -44,6 +47,7 @@ Files to touch: `scripts/validate.mjs`, `scripts/drift-policy.mjs` (new),
 `scripts/drift-policy.test.mjs` (new), `package.json`, the docs that copy values.
 
 #### Step 2.1: Image-tag drift check (Size: S)
+
 - Acceptance criteria: each image's tag in `.env.example`, Dockerfile `ARG` defaults and the CPU tag in `scripts/docker.mjs` must equal its `compose.yaml` / `compose.cpu.yaml` default; the error names the file, the image and both tags.
 - Verification command: `npm test`; probe: change one copy locally, see the named failure, revert.
 - Files likely touched: `scripts/drift-policy.mjs`, `scripts/drift-policy.test.mjs`, `scripts/validate.mjs`, `package.json`
@@ -51,6 +55,7 @@ Files to touch: `scripts/validate.mjs`, `scripts/drift-policy.mjs` (new),
 - Blocked by: 1.1
 
 #### Step 2.2: Port and storage-path drift check (Size: S)
+
 - Acceptance criteria: any gateway port or storage-root path written in `README.md`, `docs/*.md` or `.agents/skills/**` must exist in `config/stack.json` / `config/storage.json`; the error names the file and line.
 - Verification command: `npm test`; probe as in 2.1.
 - Files likely touched: `scripts/drift-policy.mjs`, its test, `scripts/validate.mjs`
@@ -58,6 +63,7 @@ Files to touch: `scripts/validate.mjs`, `scripts/drift-policy.mjs` (new),
 - Blocked by: 2.1
 
 #### Step 2.3: Replace remaining copies with links (Size: S)
+
 - Acceptance criteria: values that 2.2 flags, or that repeat a config table, become links to the config file; 2.2 passes.
 - Verification command: `npm test`
 - Files likely touched: docs listed by 2.2's first run.
@@ -71,6 +77,7 @@ the Phase 2 drift check unchanged.
 Files to touch: `.github/dependabot.yml` (or `renovate.json`, per decision D3).
 
 #### Step 3.1: Probe the bot on this repo's image syntax (Size: XS)
+
 - Acceptance criteria: a written result of whether the chosen bot detects `${VAR:-image:tag}` defaults in `compose.yaml` and `ARG IMAGE=` defaults in Dockerfiles.
 - Verification command: the bot's own dry-run or a scratch-branch run; result recorded in this plan.
 - Files likely touched: none in the repo, or a scratch branch.
@@ -78,6 +85,7 @@ Files to touch: `.github/dependabot.yml` (or `renovate.json`, per decision D3).
 - Blocked by: 2.1
 
 #### Step 3.2: Configure grouped monthly image updates (Size: XS)
+
 - Acceptance criteria: one config change; image updates grouped into one PR a month; the Phase 2 check guards copies.
 - Verification command: `npm test`; first bot PR observed.
 - Files likely touched: `.github/dependabot.yml`
@@ -91,13 +99,13 @@ Fog until then; it gets its own plan at pickup. Nothing is built for it now.
 
 ## Decision log
 
-| Decision | Chosen option | Why |
-| --- | --- | --- |
-| D1 Generate or check copies | Check (approved) | Generating `compose.yaml` or `.env.example` rewrites hand comments and your local edits; a check stops drift with no new build step |
-| D2 Image source of truth | `compose.yaml`, `compose.cpu.yaml`, Dockerfile `ARG` defaults (default) | They are what actually runs; every other copy is checked against them |
-| D3 Update bot | Extend the existing Dependabot config (approved) | Already installed and trusted here; Renovate needs a new GitHub App |
-| D4 Digest pinning | Not now; tags only (default) | Digests multiply the copies a bump must touch; revisit after Phase 2 |
-| D5 PR split | Phase 1 = the open branch's PR; Phases 2 and 3 = one new PR (default) | Keeps CI runs to two PRs |
+| Decision                    | Chosen option                                                           | Why                                                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| D1 Generate or check copies | Check (approved)                                                        | Generating `compose.yaml` or `.env.example` rewrites hand comments and your local edits; a check stops drift with no new build step |
+| D2 Image source of truth    | `compose.yaml`, `compose.cpu.yaml`, Dockerfile `ARG` defaults (default) | They are what actually runs; every other copy is checked against them                                                               |
+| D3 Update bot               | Extend the existing Dependabot config (approved)                        | Already installed and trusted here; Renovate needs a new GitHub App                                                                 |
+| D4 Digest pinning           | Not now; tags only (default)                                            | Digests multiply the copies a bump must touch; revisit after Phase 2                                                                |
+| D5 PR split                 | Phase 1 = the open branch's PR; Phases 2 and 3 = one new PR (default)   | Keeps CI runs to two PRs                                                                                                            |
 
 ## Not yet specified
 
@@ -111,9 +119,9 @@ Fog until then; it gets its own plan at pickup. Nothing is built for it now.
 
 ## Progress
 
-| Phase | Status |
-| --- | --- |
-| 1. Close the review | in progress |
-| 2. One source per value | approved, blocked by Phase 1 |
+| Phase                    | Status                       |
+| ------------------------ | ---------------------------- |
+| 1. Close the review      | in progress                  |
+| 2. One source per value  | approved, blocked by Phase 1 |
 | 3. Automated image bumps | approved, blocked by Phase 2 |
-| 4. Model router | gated |
+| 4. Model router          | gated                        |

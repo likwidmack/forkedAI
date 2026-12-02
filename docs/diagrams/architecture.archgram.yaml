@@ -1,0 +1,43 @@
+archgram: 1
+title: likwid-gaic
+description: >-
+  Clients reach every engine through one Caddy gateway on loopback. Caddy
+  sends OpenAI calls to LocalAI and falls back to Ollama; PrivateGPT calls
+  LocalAI for RAG. The npm stack runner reads config/*.json, applies its
+  bind, auth and GPU guards, and starts one Compose profile. Engines read the
+  shared model tree and may write only its inbox/ staging folder; Ollama also
+  writes its own store, MODEL_ROOT/models.
+direction: down
+nodes:
+  - { id: client, kind: browser, label: Clients, note: "browser UIs, OpenAI SDKs" }
+  - { id: runner, kind: script, label: npm stack runner, note: "docker.mjs: bind, auth, GPU guards", tech: nodedotjs, source: [../../scripts/docker.mjs, ../../scripts/gateway-policy.mjs, ../../scripts/stack-policy.mjs] }
+  - { id: config, kind: file, label: config/*.json, note: "stack, storage, repos", source: ../../config }
+  - { id: compose, kind: service, label: Docker Compose, note: starts one profile, tech: docker, source: ../../compose.yaml }
+  - { id: caddy, kind: service, label: Caddy gateway, note: only published ports, tech: caddy, frame: edge, source: ../../docker/Caddyfile }
+  - { id: localai, kind: model, label: LocalAI, note: primary OpenAI engine, frame: inference, source: ../../compose.yaml }
+  - { id: ollama, kind: model, label: Ollama, note: fallback engine, tech: ollama, frame: inference, source: ../../docker/ollama.Dockerfile }
+  - { id: privategpt, kind: service, label: PrivateGPT, note: RAG over documents, frame: inference, source: ../../compose.yaml }
+  - { id: media, kind: service, label: Media UIs, note: "Stable Diffusion, ComfyUI", variant: multi, frame: medianet, source: [../../docker/stable-diffusion.Dockerfile, ../../docker/comfyui.Dockerfile, ../../docker/comfy-frontend.Dockerfile] }
+  - { id: models, kind: storage, label: MODEL_ROOT, note: shared model tree, source: ../../config/storage.json }
+frames:
+  - { id: project, label: Compose project gaic }
+  - { id: edge, label: gaic-edge, parent: project }
+  - { id: inference, label: gaic-inference, parent: project }
+  - { id: medianet, label: gaic-media, parent: project }
+edges:
+  - { from: client, to: caddy, label: "HTTPS :8443-8448", source: "../../docker/Caddyfile#https://{$GATEWAY_HOSTNAME:localhost}:8443" }
+  - { from: caddy, to: localai, label: /v1 primary, source: "../../docker/Caddyfile#reverse_proxy localai:8080" }
+  - { from: caddy, to: ollama, label: on 502/503/504, style: dashed, source: "../../docker/Caddyfile#reverse_proxy ollama:11434" }
+  - { from: caddy, to: privategpt, label: ":8444", source: "../../docker/Caddyfile#reverse_proxy private-gpt:8080" }
+  - { from: caddy, to: media, label: ":8445-8447", source: "../../docker/Caddyfile#reverse_proxy comfy-frontend:80" }
+  - { from: privategpt, to: localai, label: OpenAI API, source: "../../compose.yaml#OPENAI_API_BASE: http://localai:8080/v1" }
+  - { from: runner, to: config, label: reads, source: '../../scripts/docker.mjs#readJson("stack.json")' }
+  - { from: runner, to: compose, label: compose up, source: '../../scripts/docker.mjs#const base = ["compose"' }
+  - { from: localai, to: models, label: "ro, inbox rw", source: ['../../compose.yaml#/localai", target: /models, read_only: true', "../../compose.yaml#- *shared-models-inbox"] }
+  - { from: privategpt, to: models, label: "ro, inbox rw", source: "../../compose.yaml#- *shared-models-inbox" }
+  - { from: ollama, to: models, label: own store rw, source: "../../compose.yaml#target: /root/.ollama/models" }
+  - { from: media, to: models, label: "ro, inbox rw", source: "../../compose.yaml#- *shared-models" }
+flows:
+  - { name: a chat request, steps: [client, caddy, localai, models] }
+  - { name: LocalAI down, steps: [client, caddy, ollama, models] }
+  - { name: starting a profile, steps: [runner, [config, compose]] }
