@@ -111,13 +111,16 @@ Upstream fork quickstarts may suggest larger models (for example PrivateGPT with
 
 Every backend mounts the same host roots:
 
-| Host                              | Container              | Notes                                                      |
-| --------------------------------- | ---------------------- | ---------------------------------------------------------- |
-| `C:\gaic\models`                  | `/shared/models` (RO)  | One weight catalog                                         |
-| `C:\gaic\shared\tensors`          | `/shared/tensors` (RW) | Serialized exchange                                        |
-| `E:\data\forkedAI\shared\objects` | `/shared/objects` (RW) | Durable shared artifacts                                   |
-| `C:\gaic\shared\tools`            | `/shared/tools` (RO)   | Reviewed helpers                                           |
-| `C:\gaic\shared\plugins`          | `/shared/plugins` (RO) | Per-service packs under `comfyui/`, `stable-diffusion/`, … |
+| Storage root (`config/storage.json`) | Container              | Notes                                                      |
+| ------------------------------------ | ---------------------- | ---------------------------------------------------------- |
+| `models`                             | `/shared/models` (RO)  | One weight catalog                                         |
+| `tensors`                            | `/shared/tensors` (RW) | Serialized exchange                                        |
+| `sharedObjects`                      | `/shared/objects` (RW) | Durable shared artifacts                                   |
+| `tools`                              | `/shared/tools` (RO)   | Reviewed helpers                                           |
+| `plugins`                            | `/shared/plugins` (RO) | Per-service packs under `comfyui/`, `stable-diffusion/`, … |
+
+Host paths come from [config/storage.json](../config/storage.json), resolved by
+[scripts/paths.mjs](../scripts/paths.mjs).
 
 Comfy and WebUI use different **folder names** for some model types. Canonical
 (Comfy) dirs hold the files; WebUI aliases are directory bridges (junction on
@@ -226,10 +229,10 @@ The canonical catalog (`/shared/models`, `/shared/plugins`) stays **read-only**
 in containers so one backend cannot overwrite the shared library. A nested
 writable overlay exists only under `inbox`:
 
-| Host path             | Container path                                       | Access     |
-| --------------------- | ---------------------------------------------------- | ---------- |
-| `MODEL_ROOT/inbox/…`  | `/shared/models/inbox`                               | Read-write |
-| `PLUGIN_ROOT/inbox/…` | `/shared/plugins/inbox`                              | Read-write |
+| Host path             | Container path          | Access     |
+| --------------------- | ----------------------- | ---------- |
+| `MODEL_ROOT/inbox/…`  | `/shared/models/inbox`  | Read-write |
+| `PLUGIN_ROOT/inbox/…` | `/shared/plugins/inbox` | Read-write |
 
 Preferred flow when a UI offers auto-download, or you stage a one-off file:
 

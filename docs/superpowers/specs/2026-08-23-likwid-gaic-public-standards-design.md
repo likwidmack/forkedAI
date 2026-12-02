@@ -1,5 +1,7 @@
 # likwid-gaic public naming and repository standards
 
+> **Status:** implemented — historical record; see [docs/README.md](../../README.md) for current guides.
+
 ## Goal
 
 Rename the public identity of this hub from **forkedAI** / `forked-ai` to

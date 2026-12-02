@@ -28,7 +28,7 @@ CPU mode (`GAIC_COMPUTE=cpu`) supports `rag`. Media/comfy stay NVIDIA-only.
 ## First run
 
 ```powershell
-Set-Location E:\git\_lk\forkedAI
+Set-Location E:\git\_lk\likwid-gaic
 Copy-Item .env.example .env -ErrorAction SilentlyContinue
 npm run media -- init
 npm run models -- download chat-qwen2.5-3b

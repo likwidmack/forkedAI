@@ -1,5 +1,7 @@
 # Compute Mode Auto-Detect Implementation Plan
 
+> **Status:** implemented — historical record; see [docs/README.md](../../README.md) for current guides.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** When `FORKEDAI_COMPUTE` is unset or `auto`, resolve `nvidia` vs `cpu` from a host `nvidia-smi` probe (CPU on failure), with explicit `nvidia`/`cpu` overrides unchanged.

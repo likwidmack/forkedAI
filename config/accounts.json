@@ -13,9 +13,13 @@
         "tamaramack/private-gpt-tm",
         "tamaramack/stable-diffusion-ui",
         "tamaramack/ComfyUI",
-        "tamaramack/ComfyUI_frontend"
+        "tamaramack/ComfyUI_frontend",
+        "tamaramack/agent-skills-pr",
+        "tamaramack/matt-skills-pr",
+        "tamaramack/superpowers-pr",
+        "tamaramack/ui-ux-pro-max-skill-pr"
       ],
-      "purpose": "Own and synchronize the managed AI forks",
+      "purpose": "Own and synchronize the managed AI and agent-skills forks",
       "sshHost": "github.com"
     }
   },

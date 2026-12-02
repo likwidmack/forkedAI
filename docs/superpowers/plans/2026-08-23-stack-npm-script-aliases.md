@@ -1,5 +1,7 @@
 # Stack npm script aliases Implementation Plan
 
+> **Status:** implemented — historical record; see [docs/README.md](../../README.md) for current guides.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add thin `package.json` aliases for stack lifecycle commands, build-all, and profile `switch` starters without changing `scripts/docker.mjs`.

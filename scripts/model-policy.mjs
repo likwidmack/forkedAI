@@ -73,9 +73,10 @@ export const PREFERRED_WEIGHT_EXTENSIONS = new Set([".gguf", ".safetensors", ".o
 
 export function normalizeRelativePath(value) {
   if (typeof value !== "string" || !value.trim()) throw new Error("Relative path is required");
-  const normalized = value.replace(/\\/g, "/").replace(/^\/+/, "");
-  if (!normalized || normalized === "." || path.isAbsolute(value) || normalized.split("/").includes("..")) {
-    throw new Error("Path must stay inside the staging inbox (no absolute paths or ..)");
+  const normalized = value.replace(/\\/g, "/").replace(/^\/+/, "").replace(/\/+$/, "");
+  const segments = normalized.split("/");
+  if (!normalized || path.isAbsolute(value) || segments.some((segment) => segment === ".." || segment === "." || segment === "")) {
+    throw new Error("Path must stay inside the staging inbox (no absolute paths, '.', '..', or empty segments)");
   }
   return normalized;
 }
@@ -92,6 +93,10 @@ export function resolveModelPromote(relativeFromInbox, allowedTopDirs, { allowPi
     throw new Error(
       `Inbox path must start with an allowed layout directory (${allowedTopDirs.join(", ")}), got: ${top}`
     );
+  }
+  if (relative === top) {
+    // A bare layout directory would let --force replace the whole catalog folder.
+    throw new Error(`Promote a file or folder inside ${top}/, not the layout directory itself (for example ${top}/model.safetensors)`);
   }
   const extension = path.posix.extname(relative).toLowerCase();
   if (PICKLE_EXTENSIONS.has(extension) && !allowPickle) {

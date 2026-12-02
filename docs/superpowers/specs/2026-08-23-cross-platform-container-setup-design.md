@@ -1,5 +1,7 @@
 # Cross-platform container setup (Windows / macOS / Linux)
 
+> **Status:** implemented — historical record; see [docs/README.md](../../README.md) for current guides.
+
 ## Goal
 
 Make the managed container control plane portable across **Windows**, **macOS**,

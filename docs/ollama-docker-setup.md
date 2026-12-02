@@ -17,9 +17,11 @@ For lifecycle commands, GPU switching, and HTTPS trust, see
 - Shared model root at `MODEL_ROOT` (from `config/storage.json`: `C:\gaic\models` on
   the reference Windows workstation, `/mnt/c/gaic/models` in WSL,
   `~/gaic/models` on macOS/Linux). Every stack engine stores weights under this
-  tree; Ollama mounts it as `/root/.ollama` and writes `blobs/`, `manifests/`,
-  and related library files next to `localai/`, `Stable-diffusion/`,
-  `checkpoints/`, and the other catalog directories.
+  tree. Ollama gets only its own store, `MODEL_ROOT/models`, mounted at
+  `/root/.ollama/models`, where it writes `blobs/` and `manifests/`. It cannot
+  write to `localai/`, `Stable-diffusion/`, `checkpoints/`, or the other
+  catalog directories. Ollama's identity key (`id_ed25519`) lives in
+  `RUNTIME_ROOT/ollama`, mounted at `/root/.ollama`, not in the model tree.
 
 On CPU hosts, `compose.cpu.yaml` clears NVIDIA device reservations for Ollama.
 Use smaller models for acceptable latency. On NVIDIA hosts, Ollama still
@@ -104,11 +106,14 @@ or `npm run stack:rag` when you need LocalAI or PrivateGPT again, then run
   `ollama/ollama:0.35.1`). Rebuild after changing `OLLAMA_IMAGE` with
   `npm run stack -- build ollama`.
 - Host port: `OLLAMA_HTTPS_PORT` (default `8448`)
-- Blob root: `MODEL_ROOT` → `/root/.ollama` in the container (npm runner resolves
-  `pathWindows` / `pathWsl` / `pathPosix` from `config/storage.json`)
+- Blob store: `MODEL_ROOT/models` → `/root/.ollama/models` in the container
+  (npm runner resolves `pathWindows` / `pathWsl` / `pathPosix` from
+  `config/storage.json`)
+- Ollama home (key and settings): `RUNTIME_ROOT/ollama` → `/root/.ollama`
 
-This whole-root read-write mount is the deliberate exception to the read-only
-shared model mounts, because Ollama manages its own blob store in place.
+The store mount is read-write because Ollama manages its blobs in place. It is
+limited to `MODEL_ROOT/models`, so the rest of the shared model tree stays
+out of Ollama's reach. `npm run media -- init` creates both folders.
 
 The service uses the same NVIDIA Compose deploy reservation as LocalAI
 (`driver: nvidia`, `count: all`, `capabilities: [gpu]`). Health checks curl
@@ -154,11 +159,24 @@ Important caveats:
 - `npm run ollama:host` refuses when Compose GPU-exclusive services are running
   (unless `--allow-gpu-share` or `GAIC_GPU_EXCLUSIVE=false`). Direct `.sh`
   invocation skips that check.
-- The wrapper sets `OLLAMA_MODELS` from hub `MODEL_ROOT` when unset so host and
-  Compose can share blobs. Host `serve` still listens on loopback `:11434` and
+- The wrapper sets `OLLAMA_MODELS` to `MODEL_ROOT/models` when unset, the
+  same store Compose mounts, so host and container share blobs. Host `serve` still listens on loopback `:11434` and
   does **not** replace gateway `:8443` / `:8448`.
 - See [scripts/host-ollama/README.md](../scripts/host-ollama/README.md) and
   [host-tuning.md](../scripts/host-ollama/host-tuning.md).
+
+## Upgrading
+
+Compose now binds `MODEL_ROOT/models` to `/root/.ollama/models` and
+`RUNTIME_ROOT/ollama` to `/root/.ollama`. Both host folders must exist before
+the service starts.
+
+1. Re-run `npm run media -- init` to create them. `npm run models -- ready ollama`
+   reports either one as missing.
+2. Earlier host-wrapper use stored models directly under `MODEL_ROOT`. If
+   `MODEL_ROOT/blobs` or `MODEL_ROOT/manifests` exist, move their contents into
+   `MODEL_ROOT/models/` yourself; the hub never moves user data.
+3. The old `MODEL_ROOT/id_ed25519` is unused. The owner may remove it.
 
 ## Troubleshooting
 

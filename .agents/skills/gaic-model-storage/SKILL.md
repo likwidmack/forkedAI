@@ -7,12 +7,15 @@ description: Storage roots, model manifests, and media rules for likwid-gaic. US
 
 Storage policy:
 
-| Role               | Root               | Rule                                                   |
-| ------------------ | ------------------ | ------------------------------------------------------ |
-| Read-mostly assets | `C:\gaic`          | Models, plugins, tools, and shared tensor exchange     |
-| Rebuildable data   | `D:\forkedAI`      | Hugging Face / Torch caches and Comfy temp only        |
-| Durable state      | `E:\data\forkedAI` | Media, documents, objects, runtime state, and Caddy CA |
-| Host-only backup   | `E:\VIMG`          | Never mount into a container                           |
+| Role               | Roots (`config/storage.json` keys)               | Rule                                                   |
+| ------------------ | ------------------------------------------------ | ------------------------------------------------------ |
+| Read-mostly assets | `models`, `plugins`, `tools`, `tensors`          | Models, plugins, tools, and shared tensor exchange     |
+| Rebuildable data   | `huggingFaceCache`, `torchCache`, `comfyTemp`    | Hugging Face / Torch caches and Comfy temp only        |
+| Durable state      | `media`, `documents`, `sharedObjects`, `runtime` | Media, documents, objects, runtime state, and Caddy CA |
+| Host-only backup   | `mediaBackup`                                    | Never mount into a container                           |
+
+Resolve a key to a path for the current platform with `config/storage.json` and
+`scripts/paths.mjs`.
 
 - D: is non-redundant. Never place the only durable copy of an artifact there.
 - Do not create a second unmanaged model tree to work around Windows bind-mount
@@ -28,7 +31,7 @@ npm run models -- verify ALIAS
 npm run models -- sync-localai
 ```
 
-- Multiple managed models share `C:\gaic\models\localai`. Hugging Face may
+- Multiple managed models share the `localai` folder under the `models` root. Hugging Face may
   warn about unselected remote files and unrelated local files; the checksum
   result for the selected artifact is authoritative.
 - Media initialization and indexing are non-destructive. No media command may

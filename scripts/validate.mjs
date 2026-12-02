@@ -1,4 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gatewayAuthSnippetHasBasicAuth } from "./gateway-policy.mjs";
+import { OLLAMA_STORE_SUBDIR } from "./paths.mjs";
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
 const config = JSON.parse(readFileSync(new URL("../config/repos.json", import.meta.url)));
 const accounts = JSON.parse(readFileSync(new URL("../config/accounts.json", import.meta.url)));
@@ -19,6 +21,11 @@ for (const repo of config.repositories) {
 console.log("Configuration is valid.");
 if (accounts.accounts?.hubOwner?.login !== "likwidmack") throw new Error("Hub owner must be likwidmack");
 if (accounts.accounts?.forkOwner?.login !== "tamaramack") throw new Error("Fork owner must be tamaramack");
+const forkRepoSet = new Set(config.repositories.map((repo) => `${accounts.accounts.forkOwner.login}/${new URL(repo.github).pathname.split("/").filter(Boolean).pop()}`));
+const forkAccountSet = new Set(accounts.accounts.forkOwner.repositories);
+if (forkRepoSet.size !== forkAccountSet.size || [...forkRepoSet].some((name) => !forkAccountSet.has(name))) {
+  throw new Error("accounts.json forkOwner.repositories does not match config/repos.json");
+}
 if (accounts.credentialPolicy?.storeTokensInRepository !== false) throw new Error("Tokens must never be stored in this repository");
 
 const requiredScripts = [
@@ -190,6 +197,9 @@ const storageBindings = {
 };
 for (const [variable, root] of Object.entries(storageBindings)) if (!compose.includes(`\${${variable}:-${storage.roots[root].pathWsl}}`)) throw new Error(`Compose storage default for ${variable} does not match config/storage.json`);
 if (compose.includes(storage.roots.mediaBackup.pathWsl) || compose.includes("MEDIA_BACKUP_ROOT")) throw new Error("Media backup storage must remain host-only and must not be mounted by Compose");
+const ollamaStoreMount = `\${MODEL_ROOT:-${storage.roots.models.pathWsl}}/${OLLAMA_STORE_SUBDIR}", target: /root/.ollama/models}`;
+if (!compose.includes(ollamaStoreMount)) throw new Error("Compose ollama must mount only MODEL_ROOT/" + OLLAMA_STORE_SUBDIR + " at /root/.ollama/models (shared with npm run ollama:host)");
+if (compose.includes(`\${MODEL_ROOT:-${storage.roots.models.pathWsl}}", target: /root/.ollama}`)) throw new Error("Compose ollama must not mount the whole MODEL_ROOT");
 for (const service of stack.services) if (!compose.includes(`  ${service.name}:`)) throw new Error(`Compose is missing ${service.name}`);
 for (const service of gpuExclusive.services) if (!compose.includes(`  ${service}:`)) throw new Error(`GPU exclusive service ${service} is missing from Compose`);
 // Cross-check config/stack.json services[].buildable against whether the service actually has a
@@ -284,6 +294,16 @@ if (!dockerScript.includes("models-refresh") || !dockerScript.includes("printMod
   throw new Error("docker.mjs must implement models-refresh and print a switch hint for inference/rag/ollama");
 }
 if (!caddyfile.includes("tls internal") || !caddyfile.includes("admin off")) throw new Error("Caddy must use its internal CA with the admin API disabled");
+const caddySecurity = caddyfile.slice(caddyfile.indexOf("(local_security)"), caddyfile.indexOf("(bridge_upstream)"));
+for (const setting of ["log {", "output file /data/access.log", "roll_size 10MiB", "roll_keep 5", "format json"]) {
+  if (!caddySecurity.includes(setting)) throw new Error("Caddy local_security must define the rolled JSON access log (missing '" + setting + "')");
+}
+if (!/^\s*@cross_site_write\s/m.test(caddySecurity)) throw new Error("Caddy local_security must define the @cross_site_write matcher");
+if (!/^\s*respond @cross_site_write\b.*\b403\b/m.test(caddySecurity)) throw new Error("Caddy local_security must contain 'respond @cross_site_write ... 403'");
+if (/^\s*error @cross_site_write\b/m.test(caddyfile)) throw new Error("Caddy must respond (not error) for @cross_site_write: error would trigger handle_errors and reach Ollama");
+if (!/^\s*order respond before handle\s*$/m.test(caddyfile)) throw new Error("Caddy global options must contain 'order respond before handle': the cross-site guard must run before handle subroutes");
+if (!/^\s*Referrer-Policy "same-origin"\s*$/m.test(caddySecurity)) throw new Error("Caddy local_security must set Referrer-Policy \"same-origin\": no-referrer makes browsers send Origin: null on same-origin form POSTs, which the cross-site guard rejects");
+if (caddyfile.includes("log_credentials")) throw new Error("Caddy must not enable log_credentials; access logs must keep credentials redacted");
 if (!compose.includes("gateway-auth.caddy")) throw new Error("Compose must mount the gateway-auth snippet");
 if (!envKeys.has("GATEWAY_HOSTNAME")) throw new Error(".env.example is missing GATEWAY_HOSTNAME");
 const emptyAuth = readFileSync(new URL("../docker/gateway-auth.empty.caddy", import.meta.url), "utf8");
@@ -292,6 +312,10 @@ const emptyAuthBody = emptyAuth
   .split("\n")
   .filter((line) => !line.trim().startsWith("#"))
   .join("\n");
-if (/\bbasicauth\b/i.test(emptyAuthBody)) throw new Error("gateway-auth.empty.caddy must not enable basicauth");
+if (/(^|\s)basic_?auth\b/i.test(emptyAuthBody)) throw new Error("gateway-auth.empty.caddy must not enable basic_auth");
+const exampleAuth = readFileSync(new URL("../docker/gateway-auth.basicauth.example.caddy", import.meta.url), "utf8");
+if (!gatewayAuthSnippetHasBasicAuth(exampleAuth)) {
+  throw new Error("gateway-auth.basicauth.example.caddy must pass the gateway basic_auth policy");
+}
 console.log("Storage, model, media, and Compose configuration is valid.");
 

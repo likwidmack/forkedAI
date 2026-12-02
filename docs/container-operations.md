@@ -6,7 +6,7 @@ The root `compose.yaml` is the control plane for the managed forks. It does not 
 
 ## Platforms and compute modes
 
-| Host                      | Path keys used        | Default `GAIC_COMPUTE`                          | Supported profiles                         |
+| Host                      | Path keys used        | Default `GAIC_COMPUTE`                              | Supported profiles                         |
 | ------------------------- | --------------------- | --------------------------------------------------- | ------------------------------------------ |
 | Windows (Node on Windows) | `pathWindows`         | `auto` (`nvidia` if `nvidia-smi` ok, else `cpu`)    | All with NVIDIA; else inference/rag/ollama |
 | WSL (Node inside WSL)     | `pathWsl`             | `auto` (`nvidia` if `nvidia-smi` ok, else `cpu`)    | All with NVIDIA; else inference/rag/ollama |
@@ -133,13 +133,36 @@ Quick reference (services, HTTPS ports, compute modes, and start aliases):
 | `comfy`     | ComfyUI CUDA backend + frontend proxy | `https://localhost:8447`, `https://localhost:8446`                    | nvidia only  |
 | `ollama`    | Ollama (optional library runtime)     | `https://localhost:8443` (primary), `https://localhost:8448` (direct) | cpu / nvidia |
 
-The Caddy gateway is the only service with published host ports. It terminates HTTPS on loopback ports 8443 through 8448 and forwards plain HTTP over the appropriate private bridge. Port **8443** is the canonical OpenAI-compatible inference URL for **LocalAI and Ollama**; Caddy health-checks both backends and routes to whichever engine is running. Port **8448** remains a direct Ollama diagnostic path. The Comfy frontend reaches its backend at `http://comfy-backend:8188`; direct backend ports are not published.
+The Caddy gateway is the only service with published host ports. It terminates
+HTTPS on loopback ports 8443 through 8448 and forwards plain HTTP over the
+appropriate private bridge.
 
-The gateway declares optional `depends_on` entries with `condition: service_healthy` and `required: false`, so profile-scoped starts still wait for backends that are in the active project without failing when a backend is omitted. LocalAI overrides the image's long `HEALTHCHECK` start period with a Compose healthcheck against `http://127.0.0.1:8080/v1/models` so `--wait` and dependents observe API readiness promptly.
+- Port **8443** is the canonical OpenAI-compatible inference URL for **LocalAI
+  and Ollama**. Caddy health-checks both backends and routes to whichever
+  engine is running.
+- Port **8448** remains a direct Ollama diagnostic path.
+- The Comfy frontend reaches its backend at `http://comfy-backend:8188`. Direct
+  backend ports are not published.
 
-Caddy's `bridge_upstream` snippet probes each backend, sets a short dial timeout, and uses `fail_duration` so Docker DNS is re-resolved after a backend recreate. Without that, a recreated LocalAI (or other upstream) can leave `https://localhost:8443` stuck on 502 until the gateway is restarted manually.
+The gateway declares optional `depends_on` entries with
+`condition: service_healthy` and `required: false`. Profile-scoped starts
+therefore still wait for backends that are in the active project, without
+failing when a backend is omitted.
 
-On `:8443`, the `(inference_upstream)` snippet tries LocalAI first (`/readyz` health) and falls back to Ollama on gateway errors (`/api/tags` health). Only the running engine receives traffic on a single-GPU host. Responses from `/v1/models` include `Cache-Control: no-store` so clients do not cache model lists across profile switches.
+LocalAI overrides the image's long `HEALTHCHECK` start period with a Compose
+healthcheck against `http://127.0.0.1:8080/v1/models`. This way `--wait` and
+dependents observe API readiness promptly.
+
+Caddy's `bridge_upstream` snippet probes each backend, sets a short dial
+timeout, and uses `fail_duration` so Docker DNS is re-resolved after a backend
+recreate. Without that, a recreated LocalAI (or other upstream) can leave
+`https://localhost:8443` stuck on 502 until the gateway is restarted manually.
+
+On `:8443`, the `(inference_upstream)` snippet tries LocalAI first (`/readyz`
+health) and falls back to Ollama on gateway errors (`/api/tags` health). Only
+the running engine receives traffic on a single-GPU host. Responses from
+`/v1/models` include `Cache-Control: no-store` so clients do not cache model
+lists across profile switches.
 
 After switching to `inference`, `rag`, or `ollama`, run:
 
@@ -153,11 +176,24 @@ The command fetches `https://localhost:8443/v1/models`, prints the active engine
 
 Services explicitly join one trust-zone bridge. `localai`, `private-gpt`, and
 `ollama` use `gaic-inference`; Stable Diffusion and both Comfy services use
-`gaic-media`; the gateway joins those networks plus `gaic-edge`. Docker provides service-name DNS within each network, so fixed container IP addresses are unnecessary. The gateway is the only multi-homed service. A 502 from the gateway while `docker exec` into the backend succeeds usually means a stale upstream dial after recreate, not a missing bridge attachment—recreate or restart the gateway if probes have not recovered yet.
+`gaic-media`; the gateway joins those networks plus `gaic-edge`. Docker provides
+service-name DNS within each network, so fixed container IP addresses are
+unnecessary. The gateway is the only multi-homed service.
 
-The gateway binds to `127.0.0.1` by default. It is available to applications and browsers on this computer but not intentionally exposed to the LAN. Compose does not opt into standalone attachment, each service runs with `no-new-privileges`, and Docker-daemon access remains a privileged administrative boundary.
+A 502 from the gateway while `docker exec` into the backend succeeds usually
+means a stale upstream dial after recreate, not a missing bridge attachment.
+Recreate or restart the gateway if probes have not recovered yet.
 
-The six `*_HTTPS_PORT` variables change host-side published ports only; Caddy continues to listen on container ports 8443 through 8448. Changing `GAIC_BIND_ADDRESS` does not by itself configure a usable LAN hostname, certificate, authentication policy, or firewall rule.
+The gateway binds to `127.0.0.1` by default. It is available to applications
+and browsers on this computer but not intentionally exposed to the LAN. Compose
+does not opt into standalone attachment, each service runs with
+`no-new-privileges`, and Docker-daemon access remains a privileged
+administrative boundary.
+
+The six `*_HTTPS_PORT` variables change host-side published ports only; Caddy
+continues to listen on container ports 8443 through 8448. Changing
+`GAIC_BIND_ADDRESS` does not by itself configure a usable LAN hostname,
+certificate, authentication policy, or firewall rule.
 
 See the dedicated [LocalAI setup guide](localai-docker-setup.md),
 [PrivateGPT setup guide](privategpt-docker-setup.md),
@@ -351,28 +387,31 @@ problem.
 
 Each backend receives the same canonical paths (plus nested inbox overlays):
 
-| Container path          | Host root                         | Access     | Purpose                                                             |
-| ----------------------- | --------------------------------- | ---------- | ------------------------------------------------------------------- |
-| `/shared/models`        | `C:/gaic/models`                  | Read-only  | Model weights and LocalAI model definitions                         |
-| `/shared/models/inbox`  | `C:/gaic/models/inbox`            | Read-write | Staging only; promote into the catalog with `models promote`        |
-| `/shared/tensors`       | `C:/gaic/shared/tensors`          | Read-write | Serialized tensors and intermediate arrays (shared by all backends) |
-| `/shared/objects`       | `E:/data/forkedAI/shared/objects` | Read-write | Durable workflows, inputs, outputs, and exchange artifacts          |
-| `/shared/plugins`       | `C:/gaic/shared/plugins`          | Read-only  | Reviewed plugins/custom nodes (per-service subdirs)                 |
-| `/shared/plugins/inbox` | `C:/gaic/shared/plugins/inbox`    | Read-write | Staging only; promote with `models promote-plugin`                  |
-| `/shared/tools`         | `C:/gaic/shared/tools`            | Read-only  | Reviewed helper binaries, scripts, and configuration                |
+| Container path          | Storage root (`config/storage.json`) | Access     | Purpose                                                             |
+| ----------------------- | ------------------------------------ | ---------- | ------------------------------------------------------------------- |
+| `/shared/models`        | `models`                             | Read-only  | Model weights and LocalAI model definitions                         |
+| `/shared/models/inbox`  | `models` (`inbox/`)                  | Read-write | Staging only; promote into the catalog with `models promote`        |
+| `/shared/tensors`       | `tensors`                            | Read-write | Serialized tensors and intermediate arrays (shared by all backends) |
+| `/shared/objects`       | `sharedObjects`                      | Read-write | Durable workflows, inputs, outputs, and exchange artifacts          |
+| `/shared/plugins`       | `plugins`                            | Read-only  | Reviewed plugins/custom nodes (per-service subdirs)                 |
+| `/shared/plugins/inbox` | `plugins` (`inbox/`)                 | Read-write | Staging only; promote with `models promote-plugin`                  |
+| `/shared/tools`         | `tools`                              | Read-only  | Reviewed helper binaries, scripts, and configuration                |
+
+Host paths come from [config/storage.json](../config/storage.json), resolved by
+[scripts/paths.mjs](../scripts/paths.mjs).
 
 `npm run media -- init` creates all host roots, service-specific plugin directories, and inbox staging trees. Stable Diffusion maps `plugins/stable-diffusion` to its extensions directory, and ComfyUI maps `plugins/comfyui` to `custom_nodes`; both catalog mounts remain read-only at runtime. Stage untrusted UI downloads under `inbox`, review, then `npm run models -- promote` / `promote-plugin`. Do not enable ComfyUI-Manager or gallery auto-install into the shared catalog. See [Models and managed media](models.md).
 
 Shared objects and tensors are filesystem artifacts only. Live CUDA tensors, GPU memory, Python objects, and process memory cannot be shared through these mounts; serialize them to a safe, documented format first. Treat pickle and arbitrary PyTorch checkpoint files as executable content and load them only from trusted sources.
 
-The drive layout separates workloads by durability and SSD role. Models,
-plugins, tools, and shared tensor exchange use `C:\gaic`. Durable shared
-objects, generated media, documents, service state, and the Caddy CA stay on E:.
-Host-only media backups use `E:/VIMG`; this path is initialized by
-`npm run media -- init` but is intentionally not mounted into any container. The
-non-redundant D: Storage Space holds only rebuildable Hugging Face/Torch caches
-and Comfy temporary files. A D: failure must not remove the only copy of an
-artifact.
+The drive layout separates workloads by durability and SSD role; see
+[Architecture](architecture.md) for the roles and
+[config/storage.json](../config/storage.json) for the roots. The `mediaBackup`
+root holds host-only media backups: `npm run media -- init` initializes it, but
+it is intentionally not mounted into any container. The non-redundant D: Storage
+Space holds only rebuildable Hugging Face/Torch caches and Comfy temporary files
+(`huggingFaceCache`, `torchCache`, `comfyTemp`). A D: failure must not remove the
+only copy of an artifact.
 
 Override fork contexts, storage roots, network names, gateway bind address or HTTPS ports, images, or the Comfy backend in a local `.env` copied from `.env.example`. The example file uses Windows paths from `config/storage.json` and fork names from `config/repos.json`; replace them for your layout or rely on the npm runner, which injects those config values. Overrides are needed only when the local layout differs from those config files.
 

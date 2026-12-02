@@ -53,7 +53,8 @@ for optional profile fields (bio, links, pinned repositories).
 - Docker Compose profiles for inference, RAG, media, ComfyUI, and optional Ollama
 - Pinned Hugging Face model metadata and LocalAI sync helpers
 - Storage policy that keeps durable data off disposable disks
-- Read-only tracking for five managed upstream forks
+- Read-only tracking for five managed AI forks plus four agent-skills forks (see
+  [config/repos.json](config/repos.json))
 - Validation that keeps configuration, privacy rules, and docs consistent
 
 ## Get help
@@ -179,22 +180,27 @@ Scripts are defined in [`package.json`](package.json). Keywords:
 
 ### Stack (Compose)
 
-| Script                            | What it does                                                                                                    |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `npm run stack`                   | Default status (`ps`) for all profiles                                                                          |
-| `npm run stack:doctor`            | Read-only host checks (Node, Docker, GPU, paths, forks, soft profile readiness, gateway exposure)               |
-| `npm run stack:config`            | Render Compose for all profiles without starting containers                                                     |
-| `npm run stack:status`            | Show Compose service status                                                                                     |
-| `npm run stack:up -- PROFILE`     | Start a profile (`up`; refuses GPU conflicts unless `--allow-gpu-share`)                                        |
-| `npm run stack:down`              | Stop and remove stack services (`down`, never `--volumes`)                                                      |
-| `npm run stack:build`             | Build all buildable images (optional: `npm run stack:build -- SERVICE`)                                         |
-| `npm run stack:inference`         | `switch inference` — stop conflicting GPU services, then start LocalAI                                          |
-| `npm run stack:rag`               | `switch rag` — LocalAI + PrivateGPT                                                                             |
-| `npm run stack:media`             | `switch media` — Stable Diffusion WebUI                                                                         |
-| `npm run stack:comfy`             | `switch comfy` — ComfyUI backend + frontend                                                                     |
-| `npm run stack:ollama`            | `switch ollama` — Ollama library runtime (optional)                                                             |
-| `npm run stack -- models-refresh` | Fetch `:8443/v1/models`; print active engine and model IDs (read-only)                                          |
-| `npm run gpu:cap-power`           | Cap the host GPU power limit to a percentage of max (requires Administrator/sudo; `-- --dry-run` previews only) |
+![Clients reach LocalAI, Ollama, PrivateGPT and the media UIs through one Caddy gateway on loopback; the npm runner reads config and starts one Compose profile; engines read the shared model tree](docs/diagrams/architecture.svg)
+
+The drawing is generated from [docs/diagrams/architecture.archgram.yaml](docs/diagrams/architecture.archgram.yaml);
+`npx archgram@0.10.1 check` on that spec fails when a part or line it cites is gone.
+
+| Script                            | What it does                                                                                       |
+| --------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `npm run stack`                   | Default status (`ps`) for all profiles                                                             |
+| `npm run stack:doctor`            | Read-only host checks (Node, Docker, GPU, paths, forks, soft profile readiness, gateway exposure)  |
+| `npm run stack:config`            | Render Compose for all profiles without starting containers                                        |
+| `npm run stack:status`            | Show Compose service status                                                                        |
+| `npm run stack:up -- PROFILE`     | Start a profile (`up`; refuses GPU conflicts unless `--allow-gpu-share`)                           |
+| `npm run stack:down`              | Stop and remove stack services (`down`, never `--volumes`)                                         |
+| `npm run stack:build`             | Build all buildable images (optional: `npm run stack:build -- SERVICE`)                            |
+| `npm run stack:inference`         | `switch inference` — stop conflicting GPU services, then start LocalAI                             |
+| `npm run stack:rag`               | `switch rag` — LocalAI + PrivateGPT                                                                |
+| `npm run stack:media`             | `switch media` — Stable Diffusion WebUI                                                            |
+| `npm run stack:comfy`             | `switch comfy` — ComfyUI backend + frontend                                                        |
+| `npm run stack:ollama`            | `switch ollama` — Ollama library runtime (optional)                                                |
+| `npm run stack -- models-refresh` | Fetch `:8443/v1/models`; print active engine and model IDs (read-only)                             |
+| `npm run gpu:cap-power`           | Preview a GPU power cap at a percentage of max; `-- --apply` sets it (requires Administrator/sudo) |
 
 Additional stack subcommands (no dedicated alias):
 
@@ -216,7 +222,7 @@ npm run stack -- stop stable-diffusion
 
 `smoke --run` is for NVIDIA workstations only (starts/stops profiles; not for CI).
 `switch` and `up` accept `--require-ready` and `--skip-ready` for profile artifact
-readiness. Non-loopback `GAIC_BIND_ADDRESS` requires a Caddy basicauth snippet;
+readiness. Non-loopback `GAIC_BIND_ADDRESS` requires a Caddy `basic_auth` snippet;
 see [Network security](docs/network-security.md).
 
 ### Models, media, and forks
@@ -283,14 +289,14 @@ Full daily-ops detail: [Container operations](docs/container-operations.md).
 | Index           | [Documentation](docs/README.md)                                                                                                                                                                                                                  |
 | Profiles        | [Compose profiles](#profiles) · [npm scripts](#npm-scripts)                                                                                                                                                                                      |
 | System design   | [Architecture](docs/architecture.md)                                                                                                                                                                                                             |
-| Daily operation | [Container operations](docs/container-operations.md)                                                                                                                                                                                             |
+| Daily operation | [Container operations](docs/container-operations.md) · [Node.js setup](docs/node-setup.md)                                                                                                                                                       |
 | Resources       | [GPU and CPU utilization](docs/resource-utilization.md)                                                                                                                                                                                          |
 | Troubleshooting | [Troubleshooting](docs/troubleshooting.md)                                                                                                                                                                                                       |
 | Service setup   | [LocalAI](docs/localai-docker-setup.md) · [PrivateGPT](docs/privategpt-docker-setup.md) · [Stable Diffusion](docs/stable-diffusion-docker-setup.md) · [ComfyUI](docs/comfyui-docker-setup.md) · [Ollama](docs/ollama-docker-setup.md) (optional) |
 | Workloads       | [Use cases and models](docs/use-cases-and-models.md)                                                                                                                                                                                             |
 | Data            | [Models and managed media](docs/models.md)                                                                                                                                                                                                       |
 | Security        | [Network security](docs/network-security.md) · [GitHub access](docs/github-access.md)                                                                                                                                                            |
-| Contributing    | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)                                                                                                                                                                                  |
+| Contributing    | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [Continuous integration](docs/cicd.md)                                                                                                                                         |
 | Agent skills    | [Public skills directory](https://github.com/likwidmack/gaic-skills-directory) (installable Claude Code marketplace)                                                                                                                             |
 
 </details>

@@ -4,13 +4,14 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import process from "node:process";
-import { assertGatewayAuthForBind, isLoopbackBind } from "./gateway-policy.mjs";
+import { assertGatewayAuthForBind, effectiveBindAddress, isLoopbackBind, parseDotenv } from "./gateway-policy.mjs";
 import { hostPath, isAutoComputeEnv, resolveComputeMode } from "./paths.mjs";
 import {
   assertBackendAllowed,
   assertCpuAllowsProfile,
   assertCpuAllowsService,
   assertGpuPreflight,
+  assertProfilesShareGpuSafely,
   assertSmokeRunAllowed,
   gatewayModelsUrl,
   gatewayProbeTargets,
@@ -64,15 +65,18 @@ const composeEnv = {
 if (computeMode === "cpu" && !process.env.LOCALAI_IMAGE) {
   composeEnv.LOCALAI_IMAGE = "localai/localai:v4.8.0";
 }
-function run(program, args, { capture = false, env = composeEnv } = {}) {
+function run(program, args, { capture = false, env = composeEnv, exitOnFailure = true } = {}) {
   const result = spawnSync(program, args, { cwd: root, env, encoding: "utf8", stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit" });
   if (capture) return { ok: result.status === 0, output: `${result.stdout ?? ""}${result.stderr ?? ""}`.trim() || result.error?.message || "no output" };
   if (result.error) throw result.error;
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  if (result.status !== 0) {
+    if (!exitOnFailure) throw new Error(`${program} exited with ${result.status ?? 1}`);
+    process.exit(result.status ?? 1);
+  }
 }
 const base = ["compose", "--project-name", stack.projectName, "--file", "compose.yaml"];
 if (computeMode === "cpu") base.push("--file", "compose.cpu.yaml");
-const compose = (args) => run("docker", [...base, ...args]);
+const compose = (args, options) => run("docker", [...base, ...args], options);
 const allProfiles = stack.profiles.flatMap((profile) => ["--profile", profile]);
 const gpuServices = gpuExclusive.services;
 const gpuExclusiveEnabled = () => process.env.GAIC_GPU_EXCLUSIVE !== "false";
@@ -178,13 +182,20 @@ function gatewayAuthPath() {
   return path.join(hostPath(storage.roots.runtime), "caddy", "gateway-auth.caddy");
 }
 
+// Compose also reads the project .env, so the guard must see the same value.
+function bindAddressForCompose() {
+  const dotenvPath = path.join(root, ".env");
+  const dotenv = existsSync(dotenvPath) ? parseDotenv(readFileSync(dotenvPath, "utf8")) : {};
+  return effectiveBindAddress(process.env, dotenv);
+}
+
 function enforceGatewayAuthPolicy() {
-  const bindAddress = process.env.GAIC_BIND_ADDRESS ?? "127.0.0.1";
+  const bindAddress = bindAddressForCompose();
   const authPath = gatewayAuthPath();
   const authSnippetText = existsSync(authPath) ? readFileSync(authPath, "utf8") : "";
   assertGatewayAuthForBind({ bindAddress, authSnippetText });
   if (!isLoopbackBind(bindAddress)) {
-    console.log(`Gateway bind ${bindAddress}: basicauth snippet OK at ${authPath}`);
+    console.log(`Gateway bind ${bindAddress}: basic_auth snippet OK at ${authPath}`);
   }
 }
 
@@ -202,7 +213,8 @@ function printSmokeChecklist() {
   console.log("Workstation run (NVIDIA only, not CI): npm run stack -- smoke --run");
 }
 
-function switchProfile(profile, { dryRun = false, allowShare = false, flags = new Set() } = {}) {
+function switchProfile(profile, { dryRun = false, allowShare = false, flags = new Set(), throwOnFailure = false } = {}) {
+  const composeOptions = { exitOnFailure: !throwOnFailure };
   if (!stack.profiles.includes(profile)) throw new Error(`Unknown profile: ${profile}`);
   assertCpuAllowsProfile(computeMode, profile);
   const runningGpu = runningGpuServices();
@@ -219,12 +231,12 @@ function switchProfile(profile, { dryRun = false, allowShare = false, flags = ne
   if (dryRun) return;
   enforceGatewayAuthPolicy();
   enforceProfileReady(profile, flags);
-  if (toStop.length) compose(["stop", ...toStop]);
+  if (toStop.length) compose(["stop", ...toStop], composeOptions);
   assertGpuPreflight(gpuExclusive, computeMode, profile, runningGpuServices(), {
     allowShare,
     gpuExclusiveEnabled: gpuExclusiveEnabled()
   });
-  compose([...["--profile", profile], "up", "--detach", "--wait", "--wait-timeout", "300"]);
+  compose([...["--profile", profile], "up", "--detach", "--wait", "--wait-timeout", "300"], composeOptions);
   printModelsRefreshHint(profile);
 }
 
@@ -236,7 +248,13 @@ function runSmokeMatrix() {
   let failures = 0;
   for (const item of smokeMatrix(process.env)) {
     console.log(`\n=== Smoke step ${item.step}: ${item.profile} ===`);
-    switchProfile(item.profile);
+    try {
+      switchProfile(item.profile, { throwOnFailure: true });
+    } catch (error) {
+      console.error(`FAIL  switch ${item.profile}: ${error.message}`);
+      failures++;
+      continue;
+    }
     const activeGpu = runningGpuServices();
     const unexpected = activeGpu.filter((service) => !item.expectGpu.includes(service));
     const missing = item.expectGpu.filter((service) => !activeGpu.includes(service));
@@ -386,7 +404,7 @@ if (command === "doctor") {
     const value = hostPath(item);
     console.log(`${existsSync(value) ? "OK" : "MISSING"}  ${item.name}: ${value}`);
   }
-  const bindAddress = process.env.GAIC_BIND_ADDRESS ?? "127.0.0.1";
+  const bindAddress = bindAddressForCompose();
   const authPath = gatewayAuthPath();
   console.log("\nGateway exposure:");
   console.log(`Bind: ${bindAddress}${isLoopbackBind(bindAddress) ? " (loopback)" : " (non-loopback)"}`);
@@ -412,7 +430,7 @@ if (command === "doctor") {
     const powerLimit = Number.parseFloat(fields[8]);
     const powerMax = Number.parseFloat(fields[9]);
     if (Number.isFinite(powerLimit) && Number.isFinite(powerMax) && Math.round(powerLimit) >= Math.round(powerMax)) {
-      console.warn(`WARN  GPU power limit is uncapped (${fields[8]} = max). Run \`npm run gpu:cap-power\` for headroom.`);
+      console.warn(`WARN  GPU power limit is uncapped (${fields[8]} = max). Preview a cap with \`npm run gpu:cap-power\`, then apply with \`npm run gpu:cap-power -- --apply\`.`);
     }
   }
   const activeGpu = runningGpuServices();
@@ -463,6 +481,10 @@ else if (command === "up") {
   const profiles = profile === "all" ? stack.profiles : [profile];
   for (const item of profiles) if (!stack.profiles.includes(item)) throw new Error(`Unknown profile: ${item}`);
   enforceGatewayAuthPolicy();
+  assertProfilesShareGpuSafely(gpuExclusive, computeMode, profiles, {
+    allowShare: flags.has("allow-gpu-share"),
+    gpuExclusiveEnabled: gpuExclusiveEnabled()
+  });
   const runningGpu = runningGpuServices();
   for (const item of profiles) {
     assertGpuPreflight(gpuExclusive, computeMode, item, runningGpu, {

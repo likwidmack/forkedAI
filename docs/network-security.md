@@ -4,15 +4,15 @@ This is a local AI development stack, not an internet-facing deployment. Its def
 
 ## Baseline implemented here
 
-| Control               | Default                                                                   | Why                                                                    |
-| --------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Control               | Default                                                       | Why                                                                    |
+| --------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Networks              | Named bridges `gaic-edge`, `gaic-inference`, and `gaic-media` | Service-name DNS with inference/media trust-zone separation            |
-| Host publishing       | Caddy HTTPS gateway on IPv4 loopback ports 8443-8448                      | One reviewed ingress service without intentional LAN exposure          |
-| Standalone attachment | Not enabled by Compose                                                    | Reduces accidental attachment of unrelated containers                  |
-| Privilege escalation  | `no-new-privileges:true`                                                  | Blocks gaining additional privileges through setuid/setgid executables |
-| Docker socket         | Never mounted                                                             | Prevents a compromised AI service from controlling the Docker daemon   |
-| Model/document mounts | Read-only where practical                                                 | Limits modification of source assets and private documents             |
-| Secrets               | Outside Git and Compose manifests                                         | Avoids leaking Hugging Face, GitHub, or application credentials        |
+| Host publishing       | Caddy HTTPS gateway on IPv4 loopback ports 8443-8448          | One reviewed ingress service without intentional LAN exposure          |
+| Standalone attachment | Not enabled by Compose                                        | Reduces accidental attachment of unrelated containers                  |
+| Privilege escalation  | `no-new-privileges:true`                                      | Blocks gaining additional privileges through setuid/setgid executables |
+| Docker socket         | Never mounted                                                 | Prevents a compromised AI service from controlling the Docker daemon   |
+| Model/document mounts | Read-only where practical                                     | Limits modification of source assets and private documents             |
+| Secrets               | Outside Git and Compose manifests                             | Avoids leaking Hugging Face, GitHub, or application credentials        |
 
 Each bridge is a trust boundary, not a per-service firewall. Containers sharing one bridge can reach one another’s container ports even when those ports are not published. Treat every container on the same bridge as mutually trusted. The multi-homed gateway is a high-value dependency because it can reach both workload zones. Anyone who controls the Docker daemon is already an administrator and can change network membership.
 
@@ -61,12 +61,17 @@ ComfyUI model files are mounted read-only. Input, output, user state, temporary 
 
 Caddy is the only host-facing container. It uses an internal development CA for
 `GATEWAY_HOSTNAME` (default `localhost`), serving LocalAI on 8443, PrivateGPT on
-8444, Stable Diffusion on 8445, the Comfy UI on 8446, and the Comfy API on 8447.
+8444, Stable Diffusion on 8445, the Comfy UI on 8446, the Comfy API on 8447, and
+Ollama on 8448 (ports come from [config/stack.json](../config/stack.json)).
 Backend traffic remains HTTP within its trust-zone bridge. Each reverse proxy
 imports a shared `bridge_upstream` health probe so Caddy re-dials Docker DNS
 after a backend recreate instead of holding a stale address. The Caddy admin API
 is disabled, configuration is mounted read-only, and CA state is persisted under
 `RUNTIME_ROOT/caddy/data`.
+
+**Access log.** Every site writes a JSON access log to
+`RUNTIME_ROOT/caddy/data/access.log`, rolled at 10 MiB with 5 files kept. It
+records no request bodies. `Authorization` and `Cookie` headers stay redacted, but full request URIs are logged, so tokens passed in query strings (`?token=`, `?key=`) are written in clear.
 
 The gateway is deliberately unauthenticated while it remains bound to loopback;
 HTTPS protects transport and server identity but does not authorize a client.
@@ -80,10 +85,12 @@ complete this follow-up:
 2. Generate a bcrypt hash (never commit plaintext):
 
 ```powershell
-docker run --rm caddy:2.11.4-alpine caddy hash-password
+docker run --rm -it <caddy-image> caddy hash-password
 ```
 
-3. Replace `RUNTIME_ROOT/caddy/gateway-auth.caddy` with a `basicauth` snippet
+Replace `<caddy-image>` with the `CADDY_IMAGE` value from [.env.example](../.env.example).
+
+3. Replace `RUNTIME_ROOT/caddy/gateway-auth.caddy` with a `basic_auth` snippet
    based on [docker/gateway-auth.basicauth.example.caddy](../docker/gateway-auth.basicauth.example.caddy).
 4. Restrict Windows Firewall to the required profile, gateway port, interface,
    and source addresses.
@@ -93,12 +100,17 @@ docker run --rm caddy:2.11.4-alpine caddy hash-password
    and rejected clients.
 
 `npm run stack -- up` / `switch` / `config` refuse a non-loopback
-`GAIC_BIND_ADDRESS` unless the auth snippet contains `basicauth`.
+`GAIC_BIND_ADDRESS` (read from the shell or `.env`) unless the auth snippet
+contains `basic_auth`.
 `stack:doctor` reports the same gate as a WARN/failing check.
 
 Do not place plaintext passwords or CA private keys in Compose, the Caddyfile,
 `.env`, or Git. Until the follow-up is complete, keep
 `GAIC_BIND_ADDRESS=127.0.0.1`.
+
+## Cross-site write guard
+
+The gateway's `(local_security)` snippet in [`docker/Caddyfile`](../docker/Caddyfile) answers `403` (`cross-site request blocked`) to any request whose method is not `GET`, `HEAD`, or `OPTIONS` and whose `Origin` header differs from `https://` plus the request host and port. This stops a web page on another origin from driving the loopback gateway through the visitor's browser. Clients that send no `Origin` header, such as SDKs and `curl`, and browser UIs posting to their own origin are unaffected. The same snippet sets `Referrer-Policy "same-origin"` because `no-referrer` makes browsers send `Origin: null` on same-origin form posts. Clients that send their own `Origin` are blocked on writes: VS Code webviews (`vscode-webview://`) and Electron, Tauri, or Obsidian apps (`app://`, `tauri://`). Call the gateway from a client that sends no `Origin`, or adjust the `@cross_site_write` expression locally. An allowlist for such clients is a planned follow-up. A LAN `GATEWAY_HOSTNAME` keeps working because the comparison uses the request host. The guard uses `respond`, not `error`, so a blocked `:8443` request never reaches the Ollama `handle_errors` fallback.
 
 ## Preparing an exposure change
 
@@ -186,7 +198,7 @@ If independently managed Compose projects must communicate, create a network exp
 
 ```powershell
 npm run stack:config
-npm run stack -- up all
+npm run stack -- up inference
 docker network inspect gaic-edge gaic-inference gaic-media
 docker ps --format "table {{.Names}}\t{{.Ports}}\t{{.Networks}}"
 ```

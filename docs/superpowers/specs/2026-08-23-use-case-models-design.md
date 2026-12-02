@@ -1,5 +1,7 @@
 # Use-case models and UI how-tos
 
+> **Status:** implemented — historical record; see [docs/README.md](../../README.md) for current guides.
+
 ## Goal
 
 Map personal and company workloads (finance, architecture, IoT, research,

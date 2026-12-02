@@ -149,13 +149,6 @@ else
 fi
 NUM_THREADS=$((CPU_CORES > 4 ? CPU_CORES - 4 : 1))
 
-if ! command -v ollama >/dev/null 2>&1; then
-  print_error "ollama not found on PATH"
-  echo "Install a host Ollama binary, or use the managed profile:" >&2
-  echo "  npm run stack -- switch ollama" >&2
-  exit 1
-fi
-
 while [[ $# -gt 0 ]]; do
   case $1 in
     -m|--model)
@@ -243,6 +236,28 @@ if ! [[ "$VRAM_GB" =~ ^[0-9]+$ ]] || [ "$VRAM_GB" -lt 1 ]; then
   exit 1
 fi
 
+if ! [[ "$CONTEXT_SIZE" =~ ^[0-9]+$ ]] || [ "$CONTEXT_SIZE" -lt 1 ]; then
+  print_error "Invalid --context-size value: ${CONTEXT_SIZE}"
+  exit 1
+fi
+
+if ! [[ "$BATCH_SIZE" =~ ^[0-9]+$ ]] || [ "$BATCH_SIZE" -lt 1 ]; then
+  print_error "Invalid --batch-size value: ${BATCH_SIZE}"
+  exit 1
+fi
+
+if ! [[ "$NUM_THREADS" =~ ^[0-9]+$ ]] || [ "$NUM_THREADS" -lt 1 ]; then
+  print_error "Invalid --num-threads value: ${NUM_THREADS}"
+  exit 1
+fi
+
+if ! command -v ollama >/dev/null 2>&1; then
+  print_error "ollama not found on PATH"
+  echo "Install a host Ollama binary, or use the managed profile:" >&2
+  echo "  npm run stack -- switch ollama" >&2
+  exit 1
+fi
+
 DISPLAY_VRAM_GB=$(awk -v m="$MONITORS" 'BEGIN { printf "%.2f", m * 1.5 }')
 AVAILABLE_VRAM=$(awk -v v="$VRAM_GB" -v d="$DISPLAY_VRAM_GB" 'BEGIN { printf "%.2f", v - d }')
 if awk -v a="$AVAILABLE_VRAM" 'BEGIN { exit !(a <= 0) }'; then
@@ -280,7 +295,7 @@ print_info "Checking for ${BASE_TAG}..."
 if ! ollama list 2>/dev/null | awk -v tag="$BASE_TAG" 'NR > 1 && $1 == tag { found=1 } END { exit !found }'; then
   print_error "Model not found locally!"
   echo ""
-  print_info "Pull it first (host store — set OLLAMA_MODELS to MODEL_ROOT to share Compose blobs):"
+  print_info "Pull it first (host store — set OLLAMA_MODELS to MODEL_ROOT/models to share Compose blobs):"
   echo "  ollama pull ${BASE_TAG}"
   echo ""
   print_info "Managed Compose alternative:"

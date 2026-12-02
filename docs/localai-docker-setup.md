@@ -106,7 +106,22 @@ docker compose logs -f localai
 
 The WebUI and API will be available at `http://localhost:8080`.
 
-The managed likwid-gaic profile instead uses the pinned CUDA 13 image declared by `LOCALAI_IMAGE`, publishes only the Caddy HTTPS endpoint at `https://localhost:8443`, and stores models under the shared model root from `config/storage.json` (`C:\gaic\models` on this workstation). Compose overrides LocalAI's image healthcheck with a prompt `/v1/models` probe, waits on that health from the gateway when the inference profile is active, and pins CUDA 13 meta-backends with `LOCALAI_FORCE_META_BACKEND_CAPABILITY=nvidia-cuda-13` plus `NVIDIA_VISIBLE_DEVICES=0` on single-GPU hosts. The `LOCALAI_API_KEY` examples below apply to the standalone deployment only; the managed loopback stack does not set that variable until a deliberate authentication follow-up is requested.
+The managed likwid-gaic profile differs from the standalone setup in these ways:
+
+- **Image:** the pinned CUDA 13 image declared by `LOCALAI_IMAGE`.
+- **Port:** only the Caddy HTTPS endpoint is published, at
+  `https://localhost:8443`.
+- **Storage:** models live under the shared model root (the `models` key in
+  [config/storage.json](../config/storage.json)).
+- **Healthcheck:** Compose overrides LocalAI's image healthcheck with a prompt
+  `/v1/models` probe, and the gateway waits on that health when the inference
+  profile is active.
+- **CUDA pin:** CUDA 13 meta-backends are pinned with
+  `LOCALAI_FORCE_META_BACKEND_CAPABILITY=nvidia-cuda-13` plus
+  `NVIDIA_VISIBLE_DEVICES=0` on single-GPU hosts.
+- **API-key policy:** the `LOCALAI_API_KEY` examples below apply to the
+  standalone deployment only. The managed loopback stack does not set that
+  variable until a deliberate authentication follow-up is requested.
 
 Mounting all four persistent locations is recommended:
 

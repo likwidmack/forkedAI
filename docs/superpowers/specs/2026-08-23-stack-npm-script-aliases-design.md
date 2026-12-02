@@ -1,5 +1,7 @@
 # Stack npm script aliases
 
+> **Status:** implemented — historical record; see [docs/README.md](../../README.md) for current guides.
+
 ## Goal
 
 Add thin, discoverable npm script aliases for common Compose lifecycle commands

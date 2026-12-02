@@ -54,7 +54,7 @@
     "gpu:cap-power": "node scripts/gpu-power-cap.mjs",
     "inventory": "node scripts/inventory.mjs",
     "check": "node scripts/validate.mjs",
-    "test:unit": "node --test scripts/paths.test.mjs scripts/cli-policy.test.mjs scripts/gateway-policy.test.mjs scripts/webui-share.test.mjs",
+    "test:unit": "node --test scripts/paths.test.mjs scripts/cli-policy.test.mjs scripts/gateway-policy.test.mjs scripts/webui-share.test.mjs scripts/promote.test.mjs scripts/repo-policy.test.mjs",
     "test": "npm run check && npm run test:unit"
   },
   "engines": {

@@ -1,5 +1,7 @@
 # GPU Power Cap Implementation Plan
 
+> **Status:** implemented — historical record; see [docs/README.md](../../README.md) for current guides.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add a host-level command that caps the GPU's power limit to ~85% of its max (configurable), plus read-only visibility in `npm run stack -- resources` showing whether the cap is applied.
@@ -20,15 +22,15 @@
 
 ## File map
 
-| File | Responsibility |
-| ---- | --------------- |
-| `scripts/stack-policy.mjs` | `computePowerLimitWatts` |
-| `scripts/cli-policy.test.mjs` | Tests for it |
-| `scripts/gpu-power-cap.mjs` | New CLI |
-| `package.json` | `gpu:cap-power` script |
-| `scripts/docker.mjs` | `resources` command power visibility |
-| `.env.example` | `GAIC_GPU_POWER_LIMIT_PERCENT` |
-| `docs/resource-utilization.md` | New subsection |
+| File                           | Responsibility                       |
+| ------------------------------ | ------------------------------------ |
+| `scripts/stack-policy.mjs`     | `computePowerLimitWatts`             |
+| `scripts/cli-policy.test.mjs`  | Tests for it                         |
+| `scripts/gpu-power-cap.mjs`    | New CLI                              |
+| `package.json`                 | `gpu:cap-power` script               |
+| `scripts/docker.mjs`           | `resources` command power visibility |
+| `.env.example`                 | `GAIC_GPU_POWER_LIMIT_PERCENT`       |
+| `docs/resource-utilization.md` | New subsection                       |
 
 ---
 
@@ -77,7 +79,7 @@ export function computePowerLimitWatts(maxWatts, percent) {
   if (!Number.isFinite(percent) || percent < 1 || percent > 100) {
     throw new Error(`Invalid power limit percent: ${percent} (must be 1-100)`);
   }
-  return Math.floor(maxWatts * percent / 100);
+  return Math.floor((maxWatts * percent) / 100);
 }
 ```
 
@@ -120,33 +122,48 @@ function run(program, args) {
   const result = spawnSync(program, args, { encoding: "utf8" });
   return {
     ok: result.status === 0,
-    output: `${result.stdout ?? ""}${result.stderr ?? ""}`.trim() || result.error?.message || ""
+    output:
+      `${result.stdout ?? ""}${result.stderr ?? ""}`.trim() ||
+      result.error?.message ||
+      "",
   };
 }
 
 function parsePercent(raw) {
   const value = Number.parseInt((raw ?? "85").trim(), 10);
-  if (!Number.isFinite(value)) throw new Error(`Invalid GAIC_GPU_POWER_LIMIT_PERCENT: ${raw}`);
+  if (!Number.isFinite(value))
+    throw new Error(`Invalid GAIC_GPU_POWER_LIMIT_PERCENT: ${raw}`);
   return value;
 }
 
 function main() {
   const percent = parsePercent(process.env.GAIC_GPU_POWER_LIMIT_PERCENT);
-  const query = run("nvidia-smi", ["--query-gpu=power.max_limit,power.limit", "--format=csv,noheader,nounits"]);
+  const query = run("nvidia-smi", [
+    "--query-gpu=power.max_limit,power.limit",
+    "--format=csv,noheader,nounits",
+  ]);
   if (!query.ok) {
-    console.error(`nvidia-smi is required and did not respond: ${query.output}`);
+    console.error(
+      `nvidia-smi is required and did not respond: ${query.output}`,
+    );
     process.exitCode = 1;
     return;
   }
-  const [maxRaw, currentRaw] = query.output.split(",").map((part) => part.trim());
+  const [maxRaw, currentRaw] = query.output
+    .split(",")
+    .map((part) => part.trim());
   const maxWatts = Number.parseFloat(maxRaw);
   const currentWatts = Number.parseFloat(currentRaw);
   const targetWatts = computePowerLimitWatts(maxWatts, percent);
   if (Math.round(currentWatts) === targetWatts) {
-    console.log(`Already capped at ${targetWatts}W (${percent}% of ${maxWatts}W max).`);
+    console.log(
+      `Already capped at ${targetWatts}W (${percent}% of ${maxWatts}W max).`,
+    );
     return;
   }
-  console.log(`Applying power limit: ${currentWatts}W -> ${targetWatts}W (${percent}% of ${maxWatts}W max)`);
+  console.log(
+    `Applying power limit: ${currentWatts}W -> ${targetWatts}W (${percent}% of ${maxWatts}W max)`,
+  );
   const apply = run("nvidia-smi", ["-pl", String(targetWatts)]);
   if (!apply.ok) {
     console.error(`Failed to set power limit: ${apply.output}`);
@@ -203,23 +220,43 @@ git commit -m "feat: add gpu:cap-power CLI"
 Replace:
 
 ```js
-  const gpu = run("nvidia-smi", ["--query-gpu=index,name,memory.total,memory.used,memory.free,utilization.gpu,temperature.gpu", "--format=csv,noheader"], { capture: true, env: process.env });
-  console.log(gpu.ok ? `GPU\n${gpu.output}` : `GPU\nunavailable: ${gpu.output}`);
+const gpu = run(
+  "nvidia-smi",
+  [
+    "--query-gpu=index,name,memory.total,memory.used,memory.free,utilization.gpu,temperature.gpu",
+    "--format=csv,noheader",
+  ],
+  { capture: true, env: process.env },
+);
+console.log(gpu.ok ? `GPU\n${gpu.output}` : `GPU\nunavailable: ${gpu.output}`);
 ```
 
 With:
 
 ```js
-  const gpu = run("nvidia-smi", ["--query-gpu=index,name,memory.total,memory.used,memory.free,utilization.gpu,temperature.gpu,power.draw,power.limit,power.max_limit", "--format=csv,noheader"], { capture: true, env: process.env });
-  console.log(gpu.ok ? `GPU\n${gpu.output}` : `GPU\nunavailable: ${gpu.output}`);
-  if (gpu.ok) {
-    const fields = gpu.output.split(",").map((part) => part.trim());
-    const powerLimit = Number.parseFloat(fields[8]);
-    const powerMax = Number.parseFloat(fields[9]);
-    if (Number.isFinite(powerLimit) && Number.isFinite(powerMax) && Math.round(powerLimit) >= Math.round(powerMax)) {
-      console.warn(`WARN  GPU power limit is uncapped (${fields[8]} = max). Run \`npm run gpu:cap-power\` for headroom.`);
-    }
+const gpu = run(
+  "nvidia-smi",
+  [
+    "--query-gpu=index,name,memory.total,memory.used,memory.free,utilization.gpu,temperature.gpu,power.draw,power.limit,power.max_limit",
+    "--format=csv,noheader",
+  ],
+  { capture: true, env: process.env },
+);
+console.log(gpu.ok ? `GPU\n${gpu.output}` : `GPU\nunavailable: ${gpu.output}`);
+if (gpu.ok) {
+  const fields = gpu.output.split(",").map((part) => part.trim());
+  const powerLimit = Number.parseFloat(fields[8]);
+  const powerMax = Number.parseFloat(fields[9]);
+  if (
+    Number.isFinite(powerLimit) &&
+    Number.isFinite(powerMax) &&
+    Math.round(powerLimit) >= Math.round(powerMax)
+  ) {
+    console.warn(
+      `WARN  GPU power limit is uncapped (${fields[8]} = max). Run \`npm run gpu:cap-power\` for headroom.`,
+    );
   }
+}
 ```
 
 - [ ] **Step 2: Run the full suite**
@@ -265,7 +302,7 @@ GAIC_GPU_POWER_LIMIT_PERCENT=85
 Add a new subsection right after "## Host sizing" and before "### Thread
 budget" (i.e. as a new top-level `##` section following "Host sizing"):
 
-```markdown
+````markdown
 ## GPU power headroom
 
 Docker/NVIDIA have no per-container "utilization percentage" limit —
@@ -277,6 +314,7 @@ which indirectly caps how far it boosts clocks.
 ```powershell
 npm run gpu:cap-power
 ```
+````
 
 This is a **host-level, one-time (or per-boot) command** — it is not part of
 `stack up`/`switch` and does not run inside WSL2 or a container, because
@@ -288,7 +326,8 @@ Default target is 85% of the GPU's max power limit; override with
 `GAIC_GPU_POWER_LIMIT_PERCENT` in `.env` (1-100). `npm run stack --
 resources` reports the current `power.draw`/`power.limit`/`power.max_limit`
 and warns if the limit is still uncapped.
-```
+
+````
 
 - [ ] **Step 3: Add a troubleshooting entry**
 
@@ -299,7 +338,7 @@ add:
 - **`gpu:cap-power` reports a permission error:** Re-run the terminal as
   Administrator (Windows) or with `sudo` (Linux); GPU power-limit changes
   require elevated privileges.
-```
+````
 
 - [ ] **Step 4: Commit**
 

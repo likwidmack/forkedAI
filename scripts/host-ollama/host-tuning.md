@@ -17,7 +17,7 @@ export OLLAMA_NUM_PARALLEL=1
 # Integer bytes only — not "4G" (Ollama rejects "4G" and uses 0)
 export OLLAMA_GPU_OVERHEAD=4294967296
 # Optional: share Compose blobs
-# export OLLAMA_MODELS=/c/gaic/models
+# export OLLAMA_MODELS=/c/gaic/models/models
 # Leave OLLAMA_HOST unset for 127.0.0.1
 ollama serve
 ```

@@ -9,6 +9,8 @@ date: 2026-08-30
 
 # Unified inference API - Plan
 
+> **Status:** implemented — historical record; see [docs/README.md](../README.md) for current guides.
+
 ## Goal Capsule
 
 **Objective:** Give operators and tools one OpenAI-compatible HTTPS entry

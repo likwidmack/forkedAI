@@ -1,5 +1,7 @@
 # Public general skills directory
 
+> **Status:** implemented — historical record; see [docs/README.md](../../README.md) for current guides.
+
 ## Goal
 
 Publish a small, standalone **public** repository that (a) is directly
@@ -25,27 +27,27 @@ be a public-facing product.
 
 ## Decisions (approved)
 
-| Decision | Choice |
-| -------- | ------ |
-| Repo name/owner | `likwidmack/gaic-skills-directory`, public |
-| What it bundles directly | One genuinely original, general-purpose skill extracted from a pattern proven in `likwid-gaic`: `single-gpu-profile-switching` (teaches detecting/avoiding GPU-service contention on a single-GPU Docker Compose host — generalized from `scripts/stack-policy.mjs`'s `gpuSwitchPlan`/`assertGpuPreflight` logic, with no `likwid-gaic`-specific naming) |
-| What it only links to | The four existing forks (via their marketplace names already registered on this workstation: `superpowers-dev`, `mattpocock`, `anthropic-agent-skills`, `ui-ux-pro-max-skill`), each with a one-line description and attribution/license note |
-| Installable as a marketplace | Yes — `.claude-plugin/marketplace.json` lists the one bundled plugin, so `claude plugin marketplace add likwidmack/gaic-skills-directory` works immediately |
-| License | MIT, matching the pattern used by the linked-to forks |
-| Vendoring other forks' code | Out of scope — link only, never copy |
-| Contribution model | `CONTRIBUTING.md` accepts PRs adding new bundled skills or new directory links |
+| Decision                     | Choice                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repo name/owner              | `likwidmack/gaic-skills-directory`, public                                                                                                                                                                                                                                                                                                               |
+| What it bundles directly     | One genuinely original, general-purpose skill extracted from a pattern proven in `likwid-gaic`: `single-gpu-profile-switching` (teaches detecting/avoiding GPU-service contention on a single-GPU Docker Compose host — generalized from `scripts/stack-policy.mjs`'s `gpuSwitchPlan`/`assertGpuPreflight` logic, with no `likwid-gaic`-specific naming) |
+| What it only links to        | The four existing forks (via their marketplace names already registered on this workstation: `superpowers-dev`, `mattpocock`, `anthropic-agent-skills`, `ui-ux-pro-max-skill`), each with a one-line description and attribution/license note                                                                                                            |
+| Installable as a marketplace | Yes — `.claude-plugin/marketplace.json` lists the one bundled plugin, so `claude plugin marketplace add likwidmack/gaic-skills-directory` works immediately                                                                                                                                                                                              |
+| License                      | MIT, matching the pattern used by the linked-to forks                                                                                                                                                                                                                                                                                                    |
+| Vendoring other forks' code  | Out of scope — link only, never copy                                                                                                                                                                                                                                                                                                                     |
+| Contribution model           | `CONTRIBUTING.md` accepts PRs adding new bundled skills or new directory links                                                                                                                                                                                                                                                                           |
 
 ## File map
 
-| File | Responsibility |
-| ---- | --------------- |
-| `E:\git\gaic-skills-directory\.claude-plugin\marketplace.json` | Marketplace manifest, one plugin |
-| `E:\git\gaic-skills-directory\.claude-plugin\plugin.json` | Plugin manifest for `single-gpu-profile-switching` |
-| `E:\git\gaic-skills-directory\skills\single-gpu-profile-switching\SKILL.md` | The one bundled, original skill |
-| `E:\git\gaic-skills-directory\README.md` | The curated public directory (categorized links + the bundled skill) |
-| `E:\git\gaic-skills-directory\LICENSE` | MIT |
-| `E:\git\gaic-skills-directory\CONTRIBUTING.md` | How to propose additions |
-| `likwid-gaic`'s `.agents/README.md` and root `README.md` | Cross-link to the new public repo |
+| File                                                                        | Responsibility                                                       |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `E:\git\gaic-skills-directory\.claude-plugin\marketplace.json`              | Marketplace manifest, one plugin                                     |
+| `E:\git\gaic-skills-directory\.claude-plugin\plugin.json`                   | Plugin manifest for `single-gpu-profile-switching`                   |
+| `E:\git\gaic-skills-directory\skills\single-gpu-profile-switching\SKILL.md` | The one bundled, original skill                                      |
+| `E:\git\gaic-skills-directory\README.md`                                    | The curated public directory (categorized links + the bundled skill) |
+| `E:\git\gaic-skills-directory\LICENSE`                                      | MIT                                                                  |
+| `E:\git\gaic-skills-directory\CONTRIBUTING.md`                              | How to propose additions                                             |
+| `likwid-gaic`'s `.agents/README.md` and root `README.md`                    | Cross-link to the new public repo                                    |
 
 ## Non-goals
 
