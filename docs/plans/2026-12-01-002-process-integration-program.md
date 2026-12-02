@@ -97,6 +97,13 @@ Files to touch: `.github/dependabot.yml` (or `renovate.json`, per decision D3).
 Gate: a client needs model names that stay the same when profiles switch.
 Fog until then; it gets its own plan at pickup. Nothing is built for it now.
 
+### Phase 2 execution record
+
+- 2.1 and 2.2 shipped as one module, `scripts/drift-policy.mjs`, wired into `scripts/validate.mjs`. Image versions compare by repository and version (the tag up to its first `-`), so upstream variant tags named in docs stay valid.
+- Storage-path families are a root's parent folder only when that parent sits below a drive, `/mnt/x` or `~`; otherwise the root itself, so `E:\VIMG` does not claim all of `E:\`.
+- 2.3: the check passed on its first run; no copies needed replacing.
+- Probe: drifted `.env.example`, a stale doc tag, an unknown gateway port, a bad storage path and a one-source Compose bump each failed `npm test` with file and line.
+
 ## Decision log
 
 | Decision                    | Chosen option                                                           | Why                                                                                                                                 |
@@ -119,9 +126,9 @@ Fog until then; it gets its own plan at pickup. Nothing is built for it now.
 
 ## Progress
 
-| Phase                    | Status                                               |
-| ------------------------ | ---------------------------------------------------- |
-| 1. Close the review      | done — merged in likwidmack/likwid-gaic#40 (4319d35) |
-| 2. One source per value  | in progress on `feat/drift-checks`                   |
-| 3. Automated image bumps | approved, blocked by Phase 2                         |
-| 4. Model router          | gated                                                |
+| Phase                    | Status                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Close the review      | done — merged in likwidmack/likwid-gaic#40 (4319d35)                                                                                       |
+| 2. One source per value  | done on `feat/drift-checks`: 2.1 and 2.2 in `scripts/drift-policy.mjs`; 2.3 found no copies left (Phase 1 had linked them); probe verified |
+| 3. Automated image bumps | approved, blocked by Phase 2                                                                                                               |
+| 4. Model router          | gated                                                                                                                                      |
