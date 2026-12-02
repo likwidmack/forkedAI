@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { canonicalImages, composeImageDefaults, envImageProblems, gatewayPortProblems, imageCopyProblems, storagePathProblems } from "./drift-policy.mjs";
 import { gatewayAuthSnippetHasBasicAuth } from "./gateway-policy.mjs";
 import { OLLAMA_STORE_SUBDIR } from "./paths.mjs";
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
@@ -142,6 +143,37 @@ for (const file of documentation) {
     const target = new URL(match[1], url);
     if (!existsSync(target)) throw new Error(`Broken documentation link in ${file}: ${match[1]}`);
   }
+}
+// Drift: copies of image tags, gateway ports and storage roots must match their source of truth.
+{
+  const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
+  const dockerfiles = readdirSync(new URL("../docker/", import.meta.url)).filter((name) => name.endsWith(".Dockerfile")).map((name) => `../docker/${name}`);
+  const imageSources = ["../compose.yaml", "../compose.cpu.yaml", ...dockerfiles].map((file) => ({ file: file.slice(3), text: read(file) }));
+  const canon = canonicalImages(imageSources);
+  const composeDefaults = composeImageDefaults(read("../compose.yaml"));
+  const skillFiles = readdirSync(new URL("../.agents/skills/", import.meta.url), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(new URL(`../.agents/skills/${entry.name}/SKILL.md`, import.meta.url)))
+    .map((entry) => `../.agents/skills/${entry.name}/SKILL.md`);
+  const scriptFiles = readdirSync(new URL("./", import.meta.url))
+    .filter((name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs") && name !== "drift-policy.mjs")
+    .map((name) => `./${name}`);
+  const copies = [...documentation, ...skillFiles, "../.env.example", ...scriptFiles];
+  const ports = new Set(Object.values(stack.gateway.defaultPorts));
+  const roots = Object.values(storage.roots);
+  const problems = [...envImageProblems(read("../.env.example"), composeDefaults)];
+  for (const file of copies) {
+    const text = read(file);
+    const name = file.replace(/^\.\.?\//, "");
+    problems.push(...imageCopyProblems(name, text, canon));
+    if (file.endsWith(".md")) {
+      problems.push(...gatewayPortProblems(name, text, ports));
+      problems.push(...storagePathProblems(name, text, roots));
+    }
+  }
+  for (const [name, value] of composeImageDefaults(dockerfiles.map(read).join("\n").replace(/^\s*ARG\s+([A-Z0-9_]+_IMAGE)=(\S+)/gm, "${$1:-$2}"))) {
+    if (composeDefaults.has(name) && composeDefaults.get(name) !== value) problems.push(`docker/*.Dockerfile ARG ${name}=${value} — compose.yaml default is ${composeDefaults.get(name)}`);
+  }
+  if (problems.length) throw new Error(`Copied values drifted from their source of truth:\n  ${problems.join("\n  ")}`);
 }
 for (const file of ["../compose.yaml", "../compose.cpu.yaml", "../.dockerignore", "../docker/Caddyfile", "../docker/gateway-auth.empty.caddy", "../docker/gateway-auth.basicauth.example.caddy", "../docker/stable-diffusion.Dockerfile", "../docker/comfy-frontend.Dockerfile", "../docker/comfyui.Dockerfile", "../scripts/paths.mjs"]) if (!existsSync(new URL(file, import.meta.url))) throw new Error(`Missing container artifact: ${file}`);
 const gitignore = readFileSync(new URL("../.gitignore", import.meta.url), "utf8");

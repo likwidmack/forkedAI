@@ -25,6 +25,11 @@ npx --yes prettier@3.6.2 --write README.md $docs
   `docs/` and excludes only the generated inventory.
 - Verify current Docker, NVIDIA, LocalAI, and other mutable technical
   recommendations against official primary documentation before changing them.
+- `npm test` fails when a doc, skill, script or `.env.example` copies an image
+  tag, gateway port or storage path that no longer matches its source
+  (`compose.yaml`, `docker/*.Dockerfile`, `config/stack.json`,
+  `config/storage.json`). Fix the copy, or better, link to the source. Upstream
+  image variants (`-gpu-intel`) may be named; their version must match.
 - Keep architecture, operations, service setup, security, and troubleshooting
   guidance in their respective pages instead of repeating full procedures.
 
