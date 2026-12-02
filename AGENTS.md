@@ -8,7 +8,8 @@ instructions to the repository root and all descendants.
 
 ## Repository purpose
 
-likwid-gaic is the local-first operations hub for five managed AI forks. It owns
+likwid-gaic is the local-first operations hub for five managed AI forks plus four agent-skills forks (see
+[config/repos.json](config/repos.json)). It owns
 orchestration, storage policy, model metadata, media inventory, fork management,
 validation, and documentation across Windows, macOS, and Linux. The reference
 validation host is a Windows 11 / WSL2 / Docker Desktop / NVIDIA workstation.
@@ -36,9 +37,9 @@ or derived from these files.
 
 ## Workstation boundary
 
-- Reference Windows path: `E:\git\_lk\forkedAI` (local clone name may still be
-  forkedAI until renamed).
-- Reference WSL path: `/mnt/e/git/_lk/forkedai`.
+- Reference Windows path: `E:\git\_lk\likwid-gaic` (`E:\git\_lk\forkedAI` may
+  still exist as a legacy clone of the same repository).
+- Reference WSL path: `/mnt/e/git/_lk/likwid-gaic`.
 - POSIX defaults: `~/git/...` forks and `~/gaic` / `~/forkedAI` / `~/data/forkedAI`
   storage from `pathPosix` (see `scripts/paths.mjs`).
 - Run repository npm workflows from the repository root.

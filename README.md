@@ -53,7 +53,8 @@ for optional profile fields (bio, links, pinned repositories).
 - Docker Compose profiles for inference, RAG, media, ComfyUI, and optional Ollama
 - Pinned Hugging Face model metadata and LocalAI sync helpers
 - Storage policy that keeps durable data off disposable disks
-- Read-only tracking for five managed upstream forks
+- Read-only tracking for five managed AI forks plus four agent-skills forks (see
+  [config/repos.json](config/repos.json))
 - Validation that keeps configuration, privacy rules, and docs consistent
 
 ## Get help

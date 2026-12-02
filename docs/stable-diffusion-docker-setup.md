@@ -27,7 +27,7 @@ On a single-GPU host, stop LocalAI or Comfy before starting `media`
 ## First run
 
 ```powershell
-Set-Location E:\git\_lk\forkedAI
+Set-Location E:\git\_lk\likwid-gaic
 Copy-Item .env.example .env -ErrorAction SilentlyContinue
 npm run media -- init
 npm run models -- recommendations media

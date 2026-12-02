@@ -7,16 +7,16 @@ inventory is generated locally and excluded from Git.
 
 ## Configuration model
 
-| File                   | Responsibility                                                         |
-| ---------------------- | ---------------------------------------------------------------------- |
-| `config/accounts.json` | GitHub account boundary, SSH host aliases, and credential policy       |
-| `config/repos.json`    | Five managed fork identities and Windows / WSL / POSIX source paths    |
-| `config/storage.json`  | Canonical host storage roots (Windows, WSL, and POSIX)                 |
-| `config/models.json`   | Pinned Hugging Face selections and LocalAI metadata                    |
-| `config/stack.json`    | Profiles, services, networks, gateway ports, and shared mount policy   |
-| `.env.example`         | Non-secret Compose override template (storage/repos examples)          |
-| `compose.yaml`         | Executable container topology (NVIDIA defaults)                        |
-| `compose.cpu.yaml`     | CPU overlay for inference, rag, and ollama when resolved mode is `cpu` |
+| File                   | Responsibility                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `config/accounts.json` | GitHub account boundary, SSH host aliases, and credential policy                     |
+| `config/repos.json`    | Managed fork identities (AI and agent-skills) and Windows / WSL / POSIX source paths |
+| `config/storage.json`  | Canonical host storage roots (Windows, WSL, and POSIX)                               |
+| `config/models.json`   | Pinned Hugging Face selections and LocalAI metadata                                  |
+| `config/stack.json`    | Profiles, services, networks, gateway ports, and shared mount policy                 |
+| `.env.example`         | Non-secret Compose override template (storage/repos examples)                        |
+| `compose.yaml`         | Executable container topology (NVIDIA defaults)                                      |
+| `compose.cpu.yaml`     | CPU overlay for inference, rag, and ollama when resolved mode is `cpu`               |
 
 The npm stack runner injects fork and storage paths from JSON configuration via
 `scripts/paths.mjs`. `.env.example` lists every Compose variable with Windows

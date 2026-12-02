@@ -40,7 +40,7 @@ a separately installed WSL client can shadow Docker Desktop's CLI.
 The default configuration expects these checkouts:
 
 ```text
-E:\git\_lk\forkedAI
+E:\git\_lk\likwid-gaic
 E:\git\ComfyUI
 E:\git\ComfyUI_frontend
 ```
@@ -76,7 +76,7 @@ COMFY_API_HTTPS_PORT=8447
 From PowerShell:
 
 ```powershell
-Set-Location E:\git\_lk\forkedAI
+Set-Location E:\git\_lk\likwid-gaic
 Copy-Item .env.example .env -ErrorAction SilentlyContinue
 npm run media -- init
 npm run stack:doctor

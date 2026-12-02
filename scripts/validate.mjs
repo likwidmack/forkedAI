@@ -21,6 +21,11 @@ for (const repo of config.repositories) {
 console.log("Configuration is valid.");
 if (accounts.accounts?.hubOwner?.login !== "likwidmack") throw new Error("Hub owner must be likwidmack");
 if (accounts.accounts?.forkOwner?.login !== "tamaramack") throw new Error("Fork owner must be tamaramack");
+const forkRepoSet = new Set(config.repositories.map((repo) => `${accounts.accounts.forkOwner.login}/${new URL(repo.github).pathname.split("/").filter(Boolean).pop()}`));
+const forkAccountSet = new Set(accounts.accounts.forkOwner.repositories);
+if (forkRepoSet.size !== forkAccountSet.size || [...forkRepoSet].some((name) => !forkAccountSet.has(name))) {
+  throw new Error("accounts.json forkOwner.repositories does not match config/repos.json");
+}
 if (accounts.credentialPolicy?.storeTokensInRepository !== false) throw new Error("Tokens must never be stored in this repository");
 
 const requiredScripts = [
