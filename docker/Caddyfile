@@ -1,6 +1,8 @@
 {
 	admin off
 	order handle_errors before reverse_proxy
+	# Keep the cross-site guard (respond) ahead of handle/handle_path/route subroutes; basic_auth still runs first.
+	order respond before handle
 }
 
 # Named snippet (gateway_auth) comes from the mounted runtime file. Default is the
