@@ -34,7 +34,8 @@ function sourceImageRefs(text) {
     /\$\{[A-Z0-9_]+_IMAGE:-([^}\s]+)\}/g,
     /^\s*image:\s*(["']?[^\s"'#$][^\s"'#]*["']?)\s*(?:#.*)?$/gm,
     /^\s*ARG\s+[A-Z0-9_]+=(["']?[^\s"']+["']?)\s*(?:#.*)?$/gm,
-    /^\s*FROM\s+(?:--platform=\S+\s+)?([^\s$]+)/gm,
+    // A templated base (`FROM ${OLLAMA_IMAGE}`, `FROM node:${VERSION}`) is not a pin.
+    /^\s*FROM\s+(?:--platform=\S+\s+)?(?![^\s]*\$)([^\s]+)/gm,
     /^#\s*syntax=(\S+)/gm
   ];
   for (const pattern of patterns) {

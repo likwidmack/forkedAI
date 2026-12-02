@@ -120,6 +120,12 @@ describe("review fixes", () => {
     assert.deepEqual([...canon.get("ollama/ollama")], ["0.35.1"]);
   });
 
+  it("a templated FROM is not a pin and is not reported as unparsed", () => {
+    const text = "ARG NODE_VERSION=25\nFROM node:${NODE_VERSION} AS build\nFROM ${OLLAMA_IMAGE}\n";
+    assert.deepEqual(unparsedImageSources([{ file: "docker/x.Dockerfile", text }]), []);
+    assert.equal(canonicalImages([{ file: "docker/x.Dockerfile", text }]).has("node"), false);
+  });
+
   it("I1: a source image line that does not parse is reported, not dropped", () => {
     const problems = unparsedImageSources([{ file: "compose.yaml", text: "    image: caddy:2.11.4~bad\n    image: gaic/ollama:local\n" }]);
     assert.equal(problems.length, 1);
