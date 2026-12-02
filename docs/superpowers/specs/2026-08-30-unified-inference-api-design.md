@@ -1,5 +1,7 @@
 # Unified inference API (gateway + models refresh)
 
+> **Status:** implemented — historical record; see [docs/README.md](../../README.md) for current guides.
+
 ## Goal
 
 Expose one OpenAI-compatible HTTPS entry at `https://localhost:8443/v1` for

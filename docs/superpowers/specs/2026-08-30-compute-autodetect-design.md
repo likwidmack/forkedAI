@@ -1,5 +1,7 @@
 # Compute mode auto-detect
 
+> **Status:** implemented — historical record; see [docs/README.md](../../README.md) for current guides.
+
 ## Goal
 
 When `FORKEDAI_COMPUTE` is unset, resolve compute mode from the host NVIDIA
@@ -9,17 +11,17 @@ a device; fall back to CPU when the probe fails. Keep explicit `nvidia` and
 
 ## Decisions (approved)
 
-| Decision | Choice |
-| -------- | ------ |
-| Unset behavior | Auto-detect via host `nvidia-smi` |
-| Explicit `auto` | Same as unset (alias) |
-| Probe success | Exit 0 and non-empty `--query-gpu=name` output → `nvidia` |
-| Probe failure / ambiguous | → `cpu` (missing binary, non-zero exit, empty stdout, timeout) |
-| Overrides | `nvidia` and `cpu` skip the probe |
-| Invalid values | Reject (existing error path) |
-| Docker GPU smoke | Out of scope |
-| Result caching across processes | Out of scope |
-| Metal / AMD / Intel / Vulkan | Out of scope |
+| Decision                        | Choice                                                         |
+| ------------------------------- | -------------------------------------------------------------- |
+| Unset behavior                  | Auto-detect via host `nvidia-smi`                              |
+| Explicit `auto`                 | Same as unset (alias)                                          |
+| Probe success                   | Exit 0 and non-empty `--query-gpu=name` output → `nvidia`      |
+| Probe failure / ambiguous       | → `cpu` (missing binary, non-zero exit, empty stdout, timeout) |
+| Overrides                       | `nvidia` and `cpu` skip the probe                              |
+| Invalid values                  | Reject (existing error path)                                   |
+| Docker GPU smoke                | Out of scope                                                   |
+| Result caching across processes | Out of scope                                                   |
+| Metal / AMD / Intel / Vulkan    | Out of scope                                                   |
 
 ## Resolution
 

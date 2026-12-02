@@ -1,5 +1,7 @@
 # Public Skills Directory Implementation Plan
 
+> **Status:** implemented — historical record; see [docs/README.md](../../README.md) for current guides.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Publish `likwidmack/gaic-skills-directory` — a public, installable Claude Code plugin marketplace bundling one original skill, plus a curated README linking to four other worthwhile skill sources.
@@ -20,14 +22,14 @@
 
 ## File map
 
-| File | Responsibility |
-| ---- | --------------- |
-| `.claude-plugin/marketplace.json` | Marketplace manifest |
-| `.claude-plugin/plugin.json` | Plugin manifest |
-| `skills/single-gpu-profile-switching/SKILL.md` | The bundled skill |
-| `README.md` | Curated directory |
-| `LICENSE` | MIT |
-| `CONTRIBUTING.md` | Contribution guide |
+| File                                           | Responsibility       |
+| ---------------------------------------------- | -------------------- |
+| `.claude-plugin/marketplace.json`              | Marketplace manifest |
+| `.claude-plugin/plugin.json`                   | Plugin manifest      |
+| `skills/single-gpu-profile-switching/SKILL.md` | The bundled skill    |
+| `README.md`                                    | Curated directory    |
+| `LICENSE`                                      | MIT                  |
+| `CONTRIBUTING.md`                              | Contribution guide   |
 
 ---
 
@@ -296,16 +298,16 @@ terms.
 
 ## Install this marketplace
 
-````
+```
 claude plugin marketplace add likwidmack/gaic-skills-directory
 claude plugin install single-gpu-profile-switching@gaic-skills-directory
-````
+```
 
 ## Bundled here
 
-| Skill | What it's for |
-| ----- | -------------- |
-| [single-gpu-profile-switching](skills/single-gpu-profile-switching/SKILL.md) | Safely switch between GPU-exclusive services in a Docker Compose stack on a single-GPU host |
+| Skill                                                                                                                      | What it's for                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `single-gpu-profile-switching` (`skills/single-gpu-profile-switching/SKILL.md`, in the `gaic-skills-directory` repository) | Safely switch between GPU-exclusive services in a Docker Compose stack on a single-GPU host |
 
 ## Directory: other worthwhile skill sources
 
@@ -336,12 +338,12 @@ marketplaces.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) to propose a new bundled skill or a
+See `CONTRIBUTING.md` (in the `gaic-skills-directory` repository) to propose a new bundled skill or a
 new directory link.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Linked repositories carry their own licenses;
+MIT — see `LICENSE` (in the `gaic-skills-directory` repository). Linked repositories carry their own licenses;
 check each before use.
 `````
 
@@ -461,4 +463,7 @@ cd /e/git/_lk/forkedAI
 git add .agents/README.md README.md
 git commit -m "docs: link the public gaic-skills-directory"
 ```
+
+```
+
 ```

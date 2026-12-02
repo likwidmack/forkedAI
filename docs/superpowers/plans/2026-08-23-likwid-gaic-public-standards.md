@@ -1,5 +1,7 @@
 # likwid-gaic public standards Implementation Plan
 
+> **Status:** implemented — historical record; see [docs/README.md](../../README.md) for current guides.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Rename the hub to likwid-gaic, ship a public-friendly README, MIT license, and standard GitHub/npm community metadata without migrating storage paths.

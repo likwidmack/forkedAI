@@ -1,5 +1,7 @@
 # Ollama Custom Container Implementation Plan
 
+> **Status:** implemented — historical record; see [docs/README.md](../../README.md) for current guides.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build `ollama` from a small custom Dockerfile (adds `curl` to the official image) instead of running the registry image directly, switch its healthcheck to an HTTP probe, and make `npm run stack -- build ollama` work.
@@ -21,16 +23,16 @@
 
 ## File map
 
-| File | Responsibility |
-| ---- | --------------- |
-| `docker/ollama.Dockerfile` | New: `FROM ${OLLAMA_IMAGE}`, installs `curl` |
-| `compose.yaml` | `ollama` service: `build:`, `image:`, healthcheck |
-| `config/stack.json` | `buildable: true` on `ollama` + the four existing built services |
-| `scripts/stack-policy.mjs` | New `isBuildableService(metadata)` |
-| `scripts/cli-policy.test.mjs` | Tests for `isBuildableService` |
-| `scripts/docker.mjs` | `build` command consumes `isBuildableService` |
-| `scripts/validate.mjs` | Assert `ollama` has `build:` and the curl healthcheck |
-| `docs/ollama-docker-setup.md` | Describe the built image and `build ollama` |
+| File                          | Responsibility                                                   |
+| ----------------------------- | ---------------------------------------------------------------- |
+| `docker/ollama.Dockerfile`    | New: `FROM ${OLLAMA_IMAGE}`, installs `curl`                     |
+| `compose.yaml`                | `ollama` service: `build:`, `image:`, healthcheck                |
+| `config/stack.json`           | `buildable: true` on `ollama` + the four existing built services |
+| `scripts/stack-policy.mjs`    | New `isBuildableService(metadata)`                               |
+| `scripts/cli-policy.test.mjs` | Tests for `isBuildableService`                                   |
+| `scripts/docker.mjs`          | `build` command consumes `isBuildableService`                    |
+| `scripts/validate.mjs`        | Assert `ollama` has `build:` and the curl healthcheck            |
+| `docs/ollama-docker-setup.md` | Describe the built image and `build ollama`                      |
 
 ---
 
@@ -53,7 +55,10 @@ Add to `scripts/cli-policy.test.mjs` (near the other `stack-policy.mjs` import/t
 ```js
 it("treats buildable as an explicit flag, not repository presence", () => {
   assert.equal(isBuildableService({ buildable: true }), true);
-  assert.equal(isBuildableService({ buildable: true, repository: "LocalAI-Prt" }), true);
+  assert.equal(
+    isBuildableService({ buildable: true, repository: "LocalAI-Prt" }),
+    true,
+  );
   assert.equal(isBuildableService({ repository: "LocalAI-Prt" }), false);
   assert.equal(isBuildableService({}), false);
 });
@@ -230,17 +235,21 @@ In `scripts/docker.mjs`, add `isBuildableService` to the existing `import { ... 
 Replace:
 
 ```js
-    if (!metadata.repository) {
-      throw new Error(`Service "${service}" uses a registry image; use \`npm run stack -- pull\` instead of build.`);
-    }
+if (!metadata.repository) {
+  throw new Error(
+    `Service "${service}" uses a registry image; use \`npm run stack -- pull\` instead of build.`,
+  );
+}
 ```
 
 With:
 
 ```js
-    if (!isBuildableService(metadata)) {
-      throw new Error(`Service "${service}" uses a registry image; use \`npm run stack -- pull\` instead of build.`);
-    }
+if (!isBuildableService(metadata)) {
+  throw new Error(
+    `Service "${service}" uses a registry image; use \`npm run stack -- pull\` instead of build.`,
+  );
+}
 ```
 
 - [ ] **Step 3: Run the full suite**
@@ -273,8 +282,10 @@ git commit -m "refactor: drive build-eligibility from isBuildableService"
 Immediately after the existing `if (!ollamaBlock.includes("driver: nvidia")) throw ...` line, add:
 
 ```js
-if (!ollamaBlock.includes("dockerfile: docker/ollama.Dockerfile")) throw new Error("Ollama must build from docker/ollama.Dockerfile");
-if (!ollamaBlock.includes("curl") || !ollamaBlock.includes("api/tags")) throw new Error("Ollama healthcheck must use the curl-based /api/tags probe");
+if (!ollamaBlock.includes("dockerfile: docker/ollama.Dockerfile"))
+  throw new Error("Ollama must build from docker/ollama.Dockerfile");
+if (!ollamaBlock.includes("curl") || !ollamaBlock.includes("api/tags"))
+  throw new Error("Ollama healthcheck must use the curl-based /api/tags probe");
 ```
 
 - [ ] **Step 2: Run the validator**
