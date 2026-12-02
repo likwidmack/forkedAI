@@ -50,13 +50,11 @@ repositories are stored elsewhere.
 
 ### Storage and drive roles
 
-The default configuration separates read-mostly, disposable, and durable data:
-
-```text
-C:\gaic                 Models, reviewed plugins, and shared tools
-D:\forkedAI             Rebuildable caches and disposable scratch data
-E:\data\forkedAI        Durable runtime state, shared objects, and media
-```
+The default configuration separates read-mostly, disposable, and durable data
+across drives. The roots and their per-platform paths are defined in
+[config/storage.json](../config/storage.json) and resolved for the npm runner by
+[scripts/paths.mjs](../scripts/paths.mjs); [Architecture](architecture.md)
+explains the drive roles.
 
 Allow at least 20–30 GB of free Docker storage in addition to the space needed
 for model files. Actual model storage can range from a few gigabytes to hundreds
@@ -147,18 +145,21 @@ overlay), then `npm run models -- promote …` after review. See
 
 ## Persistent data
 
-| Data                        | Host location                          |
-| --------------------------- | -------------------------------------- |
-| Generated images            | `E:\data\forkedAI\media\images`        |
-| Inputs                      | `E:\data\forkedAI\runtime\comfy\input` |
-| User settings and workflows | `E:\data\forkedAI\runtime\comfy\user`  |
-| Caddy CA and state          | `E:\data\forkedAI\runtime\caddy\data`  |
-| Shared serialized objects   | `E:\data\forkedAI\shared\objects`      |
-| Temporary files             | `D:\forkedAI\scratch\comfy\temp`       |
-| Shared tensor files         | `C:\gaic\shared\tensors`               |
-| Torch cache                 | `D:\forkedAI\cache\torch`              |
-| Hugging Face cache          | `D:\forkedAI\cache\huggingface`        |
-| Reviewed custom nodes       | `C:\gaic\shared\plugins\comfyui`       |
+| Data                        | Storage root (`config/storage.json`) |
+| --------------------------- | ------------------------------------ |
+| Generated images            | `media` (`images/`)                  |
+| Inputs                      | `runtime` (`comfy/input`)            |
+| User settings and workflows | `runtime` (`comfy/user`)             |
+| Caddy CA and state          | `runtime` (`caddy/data`)             |
+| Shared serialized objects   | `sharedObjects`                      |
+| Temporary files             | `comfyTemp`                          |
+| Shared tensor files         | `tensors`                            |
+| Torch cache                 | `torchCache`                         |
+| Hugging Face cache          | `huggingFaceCache`                   |
+| Reviewed custom nodes       | `plugins` (`comfyui/`)               |
+
+Resolve a root to a host path with [config/storage.json](../config/storage.json)
+and [scripts/paths.mjs](../scripts/paths.mjs).
 
 Back up the user directory and generated media according to their importance.
 

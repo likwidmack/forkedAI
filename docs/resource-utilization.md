@@ -93,11 +93,11 @@ After editing, run `wsl --shutdown`, then restart Docker Desktop.
 
 ### Thread budget
 
-| Layer                      | Setting                | Guidance                                               |
-| -------------------------- | ---------------------- | ------------------------------------------------------ |
-| LocalAI                    | `LOCALAI_THREADS`      | Physical cores minus 2–4                               |
+| Layer                      | Setting            | Guidance                                               |
+| -------------------------- | ------------------ | ------------------------------------------------------ |
+| LocalAI                    | `LOCALAI_THREADS`  | Physical cores minus 2–4                               |
 | PrivateGPT ingestion       | `GAIC_CPU_THREADS` | Same cap; sets `OMP_NUM_THREADS` and `MKL_NUM_THREADS` |
-| Stable Diffusion / ComfyUI | PyTorch defaults       | GPU-bound; optional `GAIC_CPU_THREADS` caps OpenMP |
+| Stable Diffusion / ComfyUI | PyTorch defaults   | GPU-bound; optional `GAIC_CPU_THREADS` caps OpenMP     |
 
 `npm run stack:doctor` reports physical core count and a suggested
 `LOCALAI_THREADS` value when the host tools are available.
@@ -154,19 +154,18 @@ Copy `.env.example` to `.env` and tune these values for your workstation:
 | `NVIDIA_VISIBLE_DEVICES`      | `0`     | Pin the primary GPU                                                                                                           |
 | `LOCALAI_THREADS`             | unset   | Cap LocalAI CPU threads (set only via local compose override or shell when syncing model YAML; never as an empty Compose env) |
 | `LOCALAI_MAX_ACTIVE_BACKENDS` | `1`     | Keep one model hot in VRAM                                                                                                    |
-| `GAIC_CPU_THREADS`        | unset   | Cap OpenMP/MKL for CPU-heavy services (local compose override)                                                                |
-| `GAIC_GPU_EXCLUSIVE`      | `true`  | Enable preflight and switch behavior                                                                                          |
-| `OLLAMA_MAX_LOADED_MODELS`    | `1`     | Keep one Ollama model resident in VRAM at a time                                                                              |
-| `OLLAMA_NUM_PARALLEL`         | `1`     | Cap concurrent request slots per loaded model (each slot adds KV-cache VRAM)                                                  |
-| `OLLAMA_FLASH_ATTENTION`      | `1`     | Memory-efficient attention on supported GPUs                                                                                  |
-| `OLLAMA_KV_CACHE_TYPE`        | `q8_0`  | Quantized KV cache; set `f16` for full precision at higher VRAM cost                                                          |
-| `OLLAMA_KEEP_ALIVE`           | `5m`    | How long an idle Ollama model stays loaded before eviction                                                                    |
+| `GAIC_CPU_THREADS`            | unset   | Cap OpenMP/MKL for CPU-heavy services (local compose override)                                                                |
+| `GAIC_GPU_EXCLUSIVE`          | `true`  | Enable preflight and switch behavior                                                                                          |
+
+The Ollama variables (`OLLAMA_MAX_LOADED_MODELS`, `OLLAMA_NUM_PARALLEL`,
+`OLLAMA_FLASH_ATTENTION`, `OLLAMA_KV_CACHE_TYPE`, `OLLAMA_KEEP_ALIVE`) are
+documented with their defaults and rationale in the
+[Ollama tuning table](ollama-docker-setup.md#gpu-and-memory-tuning); the
+defaults themselves live in [compose.yaml](../compose.yaml).
 
 `LOCALAI_VRAM_WARM_LIMIT=0` remains set in Compose to disable gallery warm-up
 probes at container start. See [LocalAI Docker setup](localai-docker-setup.md)
-for GPU image selection and OOM troubleshooting. See
-[Ollama Docker setup](ollama-docker-setup.md#gpu-and-memory-tuning) for the
-Ollama-specific tuning rationale.
+for GPU image selection and OOM troubleshooting.
 
 ## Model VRAM and threads
 
