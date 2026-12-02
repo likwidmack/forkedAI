@@ -6,3 +6,18 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+  # Container images: one grouped PR a month per ecosystem. `npm test`'s drift
+  # check fails a bump that leaves a copy behind (.env.example, docs, the CPU
+  # tag in scripts/docker.mjs); fix those copies on the bot's branch.
+  - package-ecosystem: docker
+    directory: /docker
+    schedule: { interval: monthly }
+    groups:
+      docker-images:
+        patterns: ["*"]
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      compose-images:
+        patterns: ["*"]

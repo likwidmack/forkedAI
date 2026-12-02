@@ -22,6 +22,23 @@ Workstation Docker, GPU, and storage checks stay local (`npm run stack:doctor`,
 GitHub does not start `pull_request` workflows while a PR has merge conflicts.
 Resolve conflicts against the base branch and push so Local parity can run.
 
+## Dependency updates
+
+[Dependabot](../.github/dependabot.yml) opens one grouped PR a month for each
+ecosystem: npm, GitHub Actions, Docker images in `docker/*.Dockerfile`, and
+images in the Compose files. Each PR runs Local parity like any other.
+
+Image tags are copied into `.env.example`, `scripts/docker.mjs` and some docs.
+`npm test`'s drift check fails a bot PR that bumps a pin but leaves a copy
+behind. Fix the named copies on the bot's branch, push once, and merge. The
+LocalAI GPU tag (`compose.yaml`) and CPU tag (`compose.cpu.yaml`) must keep the
+same version.
+
+Dependabot reads its configuration from the default branch only, so which pins
+it recognizes (for example `${VAR:-image}` defaults or `ARG` image defaults) is
+seen on its first run after merge. Record the result in the
+[program plan](plans/2026-12-01-002-process-integration-program.md).
+
 ## Required check
 
 The job name is `Local parity`. Status-check names must match that string

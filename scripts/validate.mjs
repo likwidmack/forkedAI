@@ -206,6 +206,12 @@ const gitignore = readFileSync(new URL("../.gitignore", import.meta.url), "utf8"
 for (const pattern of [".env.*", "docs/inventory.generated.md", "*.gguf", "*.safetensors", "*.sqlite", "documents/", "media/", "models/", "/shared/"]) if (!gitignore.includes(pattern)) throw new Error("Git privacy rules are missing " + pattern);
 const ciWorkflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 if (!ciWorkflow.includes("name: Local parity")) throw new Error("CI must define a job named Local parity");
+const dependabot = readFileSync(new URL("../.github/dependabot.yml", import.meta.url), "utf8");
+for (const [ecosystem, directory] of [["docker", "/docker"], ["docker-compose", "/"]]) {
+  if (!new RegExp(`package-ecosystem: ${ecosystem}\\s*\\n\\s*directory: ${directory.replace("/", "\\/")}\\s*\\n`).test(dependabot)) {
+    throw new Error(`.github/dependabot.yml must keep monthly ${ecosystem} image updates for ${directory} (drift checks guard the copies)`);
+  }
+}
 if (!ciWorkflow.includes("npm test")) throw new Error("CI Local parity must run npm test");
 const dockerignore = readFileSync(new URL("../.dockerignore", import.meta.url), "utf8");
 for (const pattern of ["**", "!docker/", "!docker/**"]) if (!dockerignore.includes(pattern)) throw new Error("Docker build-context rules are missing " + pattern);

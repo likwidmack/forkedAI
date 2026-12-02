@@ -106,6 +106,12 @@ Fog until then; it gets its own plan at pickup. Nothing is built for it now.
 - Independent review then found that the CPU LocalAI tag (`scripts/docker.mjs`, the commented `.env.example` line) and the GPU/CPU version pair were never compared exactly, so a LocalAI bump in one source passed. Fixed with exact checks against `compose.cpu.yaml` and a GPU/CPU version check; re-probed. Also fixed: source refs the extractor captures but cannot parse now fail instead of switching the check off (lines no pattern captures are still skipped); a tag at a sentence end; quoted or commented `.env.example` values; `docker.io/` prefixes; `https://LOCALHOST` and `[::1]`; `.agents/skills/**` and `scripts/host-ollama/` are now scanned.
 - Documented limits: versions are pooled per repository; storage families follow the current config.
 
+### Phase 3 execution record
+
+- Re-derived 3.1 (2026-12-01, user approved): Dependabot reads `.github/dependabot.yml` from the default branch (`development`) only, so no bot run is possible before merge. The probe becomes the first real run after merge; Phase 2's drift check fails any partial bump on the bot's own PR.
+- 3.2: `docker` (directory `/docker`) and `docker-compose` (directory `/`) added, monthly, each grouped into one PR; `validate.mjs` keeps both entries.
+- Open, to record after the first run: does Dependabot detect the `*.Dockerfile` suffix names, `ARG *_IMAGE` defaults, and `${VAR:-image}` defaults in `compose.yaml` / `compose.cpu.yaml`? GitHub's docs are silent on all three.
+
 ## Decision log
 
 | Decision                    | Chosen option                                                           | Why                                                                                                                                 |
@@ -132,5 +138,5 @@ Fog until then; it gets its own plan at pickup. Nothing is built for it now.
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1. Close the review      | done — merged in likwidmack/likwid-gaic#40 (4319d35)                                                                                       |
 | 2. One source per value  | done on `feat/drift-checks`: 2.1 and 2.2 in `scripts/drift-policy.mjs`; 2.3 found no copies left (Phase 1 had linked them); probe verified |
-| 3. Automated image bumps | approved, blocked by Phase 2                                                                                                               |
+| 3. Automated image bumps | config on `feat/drift-checks`; first bot run observed after merge                                                                          |
 | 4. Model router          | gated                                                                                                                                      |
