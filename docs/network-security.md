@@ -85,10 +85,10 @@ complete this follow-up:
 2. Generate a bcrypt hash (never commit plaintext):
 
 ```powershell
-docker run --rm -it ${CADDY_IMAGE} caddy hash-password
+docker run --rm -it <caddy-image> caddy hash-password
 ```
 
-The tag comes from `CADDY_IMAGE` in [.env.example](../.env.example).
+Replace `<caddy-image>` with the `CADDY_IMAGE` value from [.env.example](../.env.example).
 
 3. Replace `RUNTIME_ROOT/caddy/gateway-auth.caddy` with a `basic_auth` snippet
    based on [docker/gateway-auth.basicauth.example.caddy](../docker/gateway-auth.basicauth.example.caddy).
