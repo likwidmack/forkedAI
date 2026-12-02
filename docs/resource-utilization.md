@@ -111,14 +111,18 @@ running flat-out at 100% under sustained load is to cap its power limit,
 which indirectly caps how far it boosts clocks.
 
 ```powershell
+# Preview only (the default): shows current, target, and minimum limits.
 npm run gpu:cap-power
+# Apply: changes the host GPU power limit.
+npm run gpu:cap-power -- --apply
 ```
 
-This is a **host-level, one-time (or per-boot) command** — it is not part of
+Without `--apply` the command only previews; it never changes the GPU.
+`--apply` is a **host-level, one-time (or per-boot) command** — it is not part of
 `stack up`/`switch` and does not run inside WSL2 or a container, because
-setting the power limit needs the native Windows NVIDIA driver and
-Administrator elevation. Re-run the terminal as Administrator if it reports
-a permission error.
+setting the power limit needs the host NVIDIA driver and elevation:
+Administrator on Windows, `sudo` on Linux. Re-run elevated if it reports a
+permission error.
 
 Default target is 85% of the GPU's max power limit; override with
 `GAIC_GPU_POWER_LIMIT_PERCENT` (1-100), set only via the shell — no Node
@@ -128,22 +132,18 @@ no effect on this script:
 
 ```powershell
 # PowerShell
-$env:GAIC_GPU_POWER_LIMIT_PERCENT=75; npm run gpu:cap-power
+$env:GAIC_GPU_POWER_LIMIT_PERCENT=75; npm run gpu:cap-power -- --apply
 ```
 
 ```bash
 # bash
-GAIC_GPU_POWER_LIMIT_PERCENT=75 npm run gpu:cap-power
+GAIC_GPU_POWER_LIMIT_PERCENT=75 npm run gpu:cap-power -- --apply
 ```
 
 `npm run stack -- resources` reports the current
 `power.draw`/`power.limit`/`power.max_limit` and warns if the limit is still
-uncapped. Preview the current, target, and minimum power limits without
-changing anything with:
-
-```powershell
-npm run gpu:cap-power -- --dry-run
-```
+uncapped. `npm run gpu:cap-power` (or `-- --dry-run`) previews the current,
+target, and minimum power limits without changing anything.
 
 ## Compose environment variables
 

@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
-import { parsePercent, parsePowerWatts, planPowerCapAction } from "./stack-policy.mjs";
+import { parsePercent, parsePowerWatts, planPowerCapAction, powerCapIsDryRun } from "./stack-policy.mjs";
 
 function run(program, args) {
   const result = spawnSync(program, args, { encoding: "utf8", timeout: 10000 });
@@ -17,7 +17,7 @@ function looksLikePermissionError(text) {
 }
 
 function main() {
-  const dryRun = process.argv.includes("--dry-run");
+  const dryRun = powerCapIsDryRun(process.argv.slice(2));
   const percent = parsePercent(process.env.GAIC_GPU_POWER_LIMIT_PERCENT);
   const query = run("nvidia-smi", [
     "--query-gpu=power.max_limit,power.limit,power.min_limit",
@@ -38,6 +38,9 @@ function main() {
     (plan.kind === "below-min" ? console.error : console.log)(message);
   }
 
+  if (plan.kind === "dry-run-preview") {
+    console.log("[dry-run] Preview only. Re-run with `npm run gpu:cap-power -- --apply` to change the host GPU power limit.");
+  }
   if (plan.kind !== "apply") {
     process.exitCode = plan.exitCode;
     return;

@@ -81,8 +81,9 @@ Skill: [`gaic-stack-ops`](.agents/skills/gaic-stack-ops/SKILL.md). Prefer
 and the default bind address stays `127.0.0.1`. Never add automatic volume
 deletion, `docker system prune`, or destructive cleanup to repository scripts.
 Do not recreate, pull, build, or restart services unless the user requests an
-operational change. Never run `npm run gpu:cap-power` without `--dry-run`
-unless the user explicitly consents in the moment.
+operational change. Never run `npm run gpu:cap-power -- --apply` unless
+the user explicitly consents in the moment; without `--apply` it only
+previews.
 
 ## Workflow: storage, models, and media
 
