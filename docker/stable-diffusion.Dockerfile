@@ -4,7 +4,7 @@
 # and can break those wheels. CUDA 12.8 is the floor for the RTX 50 series.
 # Reject a Dependabot bump of this line unless a full image build and WebUI
 # smoke test pass.
-FROM pytorch/pytorch:2.8.0-cuda12.8-cudnn9-runtime
+FROM pytorch/pytorch:2.11.0-cuda12.8-cudnn9-runtime
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
