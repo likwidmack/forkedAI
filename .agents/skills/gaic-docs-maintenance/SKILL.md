@@ -16,7 +16,7 @@ description: Documentation conventions and Markdown formatting for likwid-gaic. 
 
 ```powershell
 $docs = (Get-ChildItem docs/*.md | Where-Object Name -ne "inventory.generated.md").FullName
-npx --yes prettier@3.6.2 --write README.md $docs
+npx --yes prettier@3.10.1 --write README.md $docs
 ```
 
 - Do not format or commit `docs/inventory.generated.md`; it is local,

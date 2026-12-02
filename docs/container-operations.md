@@ -96,7 +96,7 @@ with `npm run stack:doctor` or an `nvidia-smi` container test before treating
 inference failures as application bugs.
 
 In **cpu** mode, `compose.cpu.yaml` defaults LocalAI to
-`localai/localai:v4.8.0`, resets NVIDIA device reservations, and clears
+`localai/localai:v5.1.1`, resets NVIDIA device reservations, and clears
 CUDA-only LocalAI environment pins. `stack:doctor` treats a missing
 `nvidia-smi` as a warning, not a hard failure.
 

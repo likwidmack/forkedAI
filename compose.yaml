@@ -44,7 +44,7 @@ services:
   gateway:
     <<: *security-defaults
     profiles: ["inference", "rag", "media", "comfy", "ollama"]
-    image: ${CADDY_IMAGE:-caddy:2.11.4-alpine}
+    image: ${CADDY_IMAGE:-caddy:2.11.9-alpine}
     init: true
     restart: unless-stopped
     read_only: true
@@ -101,7 +101,7 @@ services:
   localai:
     <<: *security-defaults
     profiles: ["inference", "rag"]
-    image: ${LOCALAI_IMAGE:-localai/localai:v4.8.0-gpu-nvidia-cuda-13}
+    image: ${LOCALAI_IMAGE:-localai/localai:v5.1.1-gpu-nvidia-cuda-13}
     init: true
     restart: unless-stopped
     # Override the image HEALTHCHECK (1h start_period) so Compose --wait and
@@ -326,7 +326,7 @@ services:
       context: ${HUB_CONTEXT:-.}
       dockerfile: docker/ollama.Dockerfile
       args:
-        OLLAMA_IMAGE: ${OLLAMA_IMAGE:-ollama/ollama:0.35.1}
+        OLLAMA_IMAGE: ${OLLAMA_IMAGE:-ollama/ollama:0.40.19}
     init: true
     restart: unless-stopped
     healthcheck:

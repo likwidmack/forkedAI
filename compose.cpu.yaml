@@ -5,7 +5,7 @@
 
 services:
   localai:
-    image: ${LOCALAI_IMAGE:-localai/localai:v4.8.0}
+    image: ${LOCALAI_IMAGE:-localai/localai:v5.1.1}
     environment:
       LOCALAI_FORCE_META_BACKEND_CAPABILITY: !reset null
       NVIDIA_VISIBLE_DEVICES: !reset null

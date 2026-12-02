@@ -103,7 +103,7 @@ or `npm run stack:rag` when you need LocalAI or PrivateGPT again, then run
 
 - Built from `docker/ollama.Dockerfile`, which layers `curl` onto the pinned
   base image (override the base with `OLLAMA_IMAGE` in `.env`, default
-  `ollama/ollama:0.35.1`). Rebuild after changing `OLLAMA_IMAGE` with
+  `ollama/ollama:0.40.19`). Rebuild after changing `OLLAMA_IMAGE` with
   `npm run stack -- build ollama`.
 - Host port: `OLLAMA_HTTPS_PORT` (default `8448`)
 - Blob store: `MODEL_ROOT/models` → `/root/.ollama/models` in the container

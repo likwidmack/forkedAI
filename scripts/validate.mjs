@@ -241,7 +241,8 @@ if (!envKeys.has("GAIC_COMPUTE")) throw new Error(".env.example is missing GAIC_
 for (const variable of new Set([...compose.matchAll(/\$\{([A-Z][A-Z0-9_]*)(?::-[^}]*)?\}/g)].map((match) => match[1]))) {
   if (!envKeys.has(variable)) throw new Error(`.env.example is missing Compose variable ${variable}`);
 }
-if (!composeCpu.includes("localai/localai:v4.8.0")) throw new Error("compose.cpu.yaml must default LocalAI to the CPU image tag");
+// Version-agnostic: the drift check keeps the GPU and CPU versions equal.
+if (!/\$\{LOCALAI_IMAGE:-localai\/localai:v[\d.]+\}/.test(composeCpu)) throw new Error("compose.cpu.yaml must default LocalAI to the plain CPU image tag (no -gpu-* variant)");
 if (!composeCpu.includes("!reset")) throw new Error("compose.cpu.yaml must reset NVIDIA device reservations");
 for (const service of ["localai", "stable-diffusion", "comfy-backend", "ollama"]) {
   if (!composeCpu.includes(`  ${service}:`)) throw new Error(`compose.cpu.yaml is missing ${service}`);

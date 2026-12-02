@@ -27,11 +27,11 @@ Official references:
 
 | Hardware | Host requirement                                                                          | Recommended image                                                                          |
 | -------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| CPU only | No additional runtime                                                                     | `localai/localai:v4.8.0`                                                                   |
-| NVIDIA   | Current NVIDIA driver and GPU container support; NVIDIA Container Toolkit on native Linux | `localai/localai:v4.8.0-gpu-nvidia-cuda-12` or `localai/localai:v4.8.0-gpu-nvidia-cuda-13` |
-| AMD      | Supported ROCm GPU and access to `/dev/kfd` and `/dev/dri`                                | `localai/localai:v4.8.0-gpu-hipblas`                                                       |
-| Intel    | Intel GPU and access to `/dev/dri`                                                        | `localai/localai:v4.8.0-gpu-intel`                                                         |
-| Vulkan   | Working Vulkan host driver and appropriate device passthrough                             | `localai/localai:v4.8.0-gpu-vulkan`                                                        |
+| CPU only | No additional runtime                                                                     | `localai/localai:v5.1.1`                                                                   |
+| NVIDIA   | Current NVIDIA driver and GPU container support; NVIDIA Container Toolkit on native Linux | `localai/localai:v5.1.1-gpu-nvidia-cuda-12` or `localai/localai:v5.1.1-gpu-nvidia-cuda-13` |
+| AMD      | Supported ROCm GPU and access to `/dev/kfd` and `/dev/dri`                                | `localai/localai:v5.1.1-gpu-hipblas`                                                       |
+| Intel    | Intel GPU and access to `/dev/dri`                                                        | `localai/localai:v5.1.1-gpu-intel`                                                         |
+| Vulkan   | Working Vulkan host driver and appropriate device passthrough                             | `localai/localai:v5.1.1-gpu-vulkan`                                                        |
 
 Use a CUDA 13 image instead when the installed NVIDIA driver and hardware require or support that image variant.
 
@@ -65,7 +65,7 @@ The following CPU configuration binds LocalAI only to the local machine, persist
 ```yaml
 services:
   localai:
-    image: localai/localai:v4.8.0
+    image: localai/localai:v5.1.1
     container_name: local-ai
     init: true
     restart: unless-stopped
@@ -134,6 +134,28 @@ Mounting all four persistent locations is recommended:
 
 Container files outside persistent volumes can be lost when the container is recreated or upgraded.
 
+### Upgrading from LocalAI v4 to v5
+
+The managed stack pins LocalAI v5 (see `LOCALAI_IMAGE` in
+[compose.yaml](../compose.yaml)). The OpenAI-compatible `/v1` API that the
+gateway, PrivateGPT and SDK clients use is unchanged. Points that need
+attention, from the
+[v5.0.0](https://github.com/mudler/LocalAI/releases/tag/v5.0.0) and
+[v5.1.0](https://github.com/mudler/LocalAI/releases/tag/v5.1.0) notes:
+
+- Chats replace the old chat page, agents, agent jobs and skills. On first
+  start LocalAI converts what it finds under `/data` and leaves the old data in
+  place. `/api/agents` and `/api/conversations` now answer `404`.
+- `LOCALAI_DISABLE_AGENTS` and `LOCALAI_AGENT_POOL_*` are renamed; this stack
+  sets neither.
+- The `liquid-audio` backend is removed; this stack's audio models use
+  `whisper` and `piper`.
+- P2P and distributed setups need re-pairing; this stack runs neither.
+
+After upgrading, run `npm run stack -- switch inference` and
+`npm run stack -- models-refresh`, then reinstall the CUDA backend with
+`npm run stack -- backend` if `/v1/models` lists nothing.
+
 ## NVIDIA configuration
 
 Change the image in the standalone Compose file and add GPU access. The managed profile already requests the GPU and defaults to the versioned CUDA 13 image:
@@ -141,7 +163,7 @@ Change the image in the standalone Compose file and add GPU access. The managed 
 ```yaml
 services:
   localai:
-    image: localai/localai:v4.8.0-gpu-nvidia-cuda-12
+    image: localai/localai:v5.1.1-gpu-nvidia-cuda-12
 
     environment:
       LOCALAI_API_KEY: ${LOCALAI_API_KEY}
@@ -190,7 +212,7 @@ Use the ROCm image and expose the required devices:
 ```yaml
 services:
   localai:
-    image: localai/localai:v4.8.0-gpu-hipblas
+    image: localai/localai:v5.1.1-gpu-hipblas
     devices:
       - /dev/kfd:/dev/kfd
       - /dev/dri:/dev/dri
@@ -207,7 +229,7 @@ Use the Intel image and expose the Direct Rendering Infrastructure devices:
 ```yaml
 services:
   localai:
-    image: localai/localai:v4.8.0-gpu-intel
+    image: localai/localai:v5.1.1-gpu-intel
     devices:
       - /dev/dri:/dev/dri
 ```

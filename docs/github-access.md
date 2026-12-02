@@ -18,12 +18,12 @@ GitHub search ranks the repository **About** description, **topics**, and
 README. Those fields are not stored in Git; keep them aligned with
 [`package.json`](../package.json) `keywords` and the README lead.
 
-| Field          | Intended value                                                                                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| About          | Local-first Docker Compose hub for LocalAI, PrivateGPT, Stable Diffusion WebUI, and ComfyUI on a GPU workstation.                                                                    |
-| Website        | `https://github.com/likwidmack/likwid-gaic#readme`                                                                                                                                   |
+| Field          | Intended value                                                                                                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| About          | Local-first Docker Compose hub for LocalAI, PrivateGPT, Stable Diffusion WebUI, and ComfyUI on a GPU workstation.                                                                              |
+| Website        | `https://github.com/likwidmack/likwid-gaic#readme`                                                                                                                                             |
 | Topics         | `local-ai`, `local-llm`, `rag`, `gpu`, `nvidia`, `workstation`, `docker-compose`, `localai`, `privategpt`, `stable-diffusion`, `comfyui`, `huggingface`, `wsl2`, `openai-compatible`, `ollama` |
-| Social preview | Upload [`.github/social-preview.png`](../.github/social-preview.png) (1280×640) in repository Settings → General → Social preview                                                    |
+| Social preview | Upload [`.github/social-preview.png`](../.github/social-preview.png) (1280×640) in repository Settings → General → Social preview                                                              |
 
 Apply or verify with the GitHub CLI as `likwidmack`:
 
