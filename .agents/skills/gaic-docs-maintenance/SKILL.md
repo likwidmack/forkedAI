@@ -30,6 +30,11 @@ npx --yes prettier@3.6.2 --write README.md $docs
   (`compose.yaml`, `docker/*.Dockerfile`, `config/stack.json`,
   `config/storage.json`). Fix the copy, or better, link to the source. Upstream
   image variants (`-gpu-intel`) may be named; their version must match.
+  Known limits: versions are pooled per repository across sources (a doc may
+  name any version some source pins); storage families come from the current
+  `config/storage.json`, so after moving a whole root family, search the docs
+  for the old prefix by hand. Historical `docs/plans/` and `docs/superpowers/`
+  are not scanned.
 - Keep architecture, operations, service setup, security, and troubleshooting
   guidance in their respective pages instead of repeating full procedures.
 

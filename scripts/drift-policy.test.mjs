@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  assignmentProblems,
   canonicalImages,
   composeImageDefaults,
+  dockerfileArgDefaults,
   envImageProblems,
   gatewayPortProblems,
   imageCopyProblems,
+  overlayVersionProblems,
   parseImageRef,
-  storagePathProblems
+  storagePathProblems,
+  unparsedImageSources
 } from "./drift-policy.mjs";
 
 const compose = [
@@ -93,6 +97,82 @@ describe("envImageProblems", () => {
 
   it("skips commented lines and variables Compose does not default", () => {
     assert.deepEqual(envImageProblems("# CADDY_IMAGE=caddy:1.0.0\nOTHER_IMAGE=x:1.0\n", defaults), []);
+  });
+});
+
+describe("review fixes", () => {
+  it("I2: a tag at the end of a sentence keeps its version and is not flagged", () => {
+    const canon = canonicalImages(sources);
+    assert.deepEqual(imageCopyProblems("docs/x.md", "Pinned to ollama/ollama:0.35.1.", canon), []);
+    assert.equal(parseImageRef("ollama/ollama:0.35.1.")?.tag, undefined);
+  });
+
+  it("I1: digests, quotes and trailing comments in sources still pin the repository", () => {
+    assert.deepEqual(parseImageRef("ollama/ollama:0.35.1@sha256:aa"), { repo: "ollama/ollama", tag: "0.35.1", version: "0.35.1" });
+    assert.deepEqual(parseImageRef('"caddy:2.11.4-alpine"')?.version, "2.11.4");
+    const canon = canonicalImages([
+      { file: "compose.yaml", text: "    image: \"caddy:2.11.4-alpine\"\n    image: nginx:1.29-alpine # pin\n" },
+      { file: "docker/x.Dockerfile", text: "FROM pytorch/pytorch:2.8.0@sha256:bb AS x\nARG OLLAMA_IMAGE=\"ollama/ollama:0.35.1\"\n" }
+    ]);
+    assert.deepEqual([...canon.get("caddy")], ["2.11.4"]);
+    assert.deepEqual([...canon.get("nginx")], ["1.29"]);
+    assert.deepEqual([...canon.get("pytorch/pytorch")], ["2.8.0"]);
+    assert.deepEqual([...canon.get("ollama/ollama")], ["0.35.1"]);
+  });
+
+  it("I1: a source image line that does not parse is reported, not dropped", () => {
+    const problems = unparsedImageSources([{ file: "compose.yaml", text: "    image: caddy:2.11.4~bad\n    image: gaic/ollama:local\n" }]);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /compose\.yaml:1 .*caddy:2\.11\.4~bad/);
+  });
+
+  it("C1: exact string literals in scripts must equal their source default", () => {
+    const text = 'if (cpu) {\n  composeEnv.LOCALAI_IMAGE = "localai/localai:v4.8.0-gpu-nvidia-cuda-13";\n}';
+    const problems = assignmentProblems("scripts/docker.mjs", text, "LOCALAI_IMAGE", "localai/localai:v4.8.0", "compose.cpu.yaml");
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /scripts\/docker\.mjs:2 LOCALAI_IMAGE=localai\/localai:v4\.8\.0-gpu-nvidia-cuda-13 — compose\.cpu\.yaml default is localai\/localai:v4\.8\.0/);
+    assert.deepEqual(assignmentProblems("scripts/docker.mjs", 'x.LOCALAI_IMAGE = "localai/localai:v4.8.0";', "LOCALAI_IMAGE", "localai/localai:v4.8.0", "compose.cpu.yaml"), []);
+  });
+
+  it("C1: the commented CPU line in .env.example must equal the compose.cpu.yaml default", () => {
+    const gpu = new Map([["LOCALAI_IMAGE", "localai/localai:v4.8.0-gpu-nvidia-cuda-13"]]);
+    const cpu = new Map([["LOCALAI_IMAGE", "localai/localai:v4.8.0"]]);
+    const env = "LOCALAI_IMAGE=localai/localai:v4.8.0-gpu-nvidia-cuda-13\n# LOCALAI_IMAGE=localai/localai:v4.7.0\n";
+    const problems = envImageProblems(env, gpu, cpu);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /\.env\.example:2 # LOCALAI_IMAGE=localai\/localai:v4\.7\.0 — compose\.cpu\.yaml default/);
+  });
+
+  it("C1: GPU and CPU defaults of one variable must share a version", () => {
+    const gpu = new Map([["LOCALAI_IMAGE", "localai/localai:v4.9.0-gpu-nvidia-cuda-13"]]);
+    const cpu = new Map([["LOCALAI_IMAGE", "localai/localai:v4.8.0"]]);
+    const problems = overlayVersionProblems(gpu, cpu);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /LOCALAI_IMAGE .*v4\.9\.0.*v4\.8\.0/);
+    assert.deepEqual(overlayVersionProblems(gpu, new Map([["LOCALAI_IMAGE", "localai/localai:v4.9.0"]])), []);
+  });
+
+  it("M3: .env.example values with quotes or trailing comments compare by value", () => {
+    const defaults = new Map([["CADDY_IMAGE", "caddy:2.11.4-alpine"]]);
+    assert.deepEqual(envImageProblems('CADDY_IMAGE="caddy:2.11.4-alpine"\n', defaults), []);
+    assert.equal(envImageProblems("CADDY_IMAGE=caddy:2.11.4-debian # x\n", defaults).length, 1);
+  });
+
+  it("M6: Dockerfile ARG defaults are read per file", () => {
+    const args = dockerfileArgDefaults('ARG OLLAMA_IMAGE="ollama/ollama:0.35.1"\nARG OTHER=1\n');
+    assert.equal(args.get("OLLAMA_IMAGE"), "ollama/ollama:0.35.1");
+    assert.equal(args.has("OTHER"), false);
+  });
+
+  it("M4: registry-prefixed copies are checked", () => {
+    const canon = canonicalImages(sources);
+    assert.equal(imageCopyProblems("docs/x.md", "docker pull docker.io/ollama/ollama:0.30.0", canon).length, 1);
+    assert.equal(imageCopyProblems("docs/x.md", "docker.io/library/caddy:2.10.0", canon).length, 1);
+  });
+
+  it("M2: gateway URLs match case-insensitively and on [::1]", () => {
+    const ports = new Set([8443]);
+    assert.equal(gatewayPortProblems("README.md", "https://LOCALHOST:8449 and https://[::1]:8449", ports).length, 2);
   });
 });
 

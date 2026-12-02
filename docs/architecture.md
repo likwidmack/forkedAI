@@ -79,6 +79,6 @@ npm run media -- status
 npm run inventory
 ```
 
-`npm test` checks configuration shape, immutable model pins, storage defaults, Compose variable coverage, privacy rules, service/network topology, Dockerfile safeguards, gateway routes, local Markdown links, and drift: image tags, gateway ports and storage paths copied into `.env.example`, scripts, docs or skills must match `compose.yaml`, the Dockerfiles, `config/stack.json` and `config/storage.json` (`scripts/drift-policy.mjs`). `stack:config` asks Docker Compose to render all profiles without starting them.
+`npm test` checks configuration shape, immutable model pins, storage defaults, Compose variable coverage, privacy rules, service/network topology, Dockerfile safeguards, gateway routes, local Markdown links, and drift: image tags, gateway ports and storage paths copied into `.env.example`, `scripts/` (image tags), docs or skills must match `compose.yaml`, the Dockerfiles, `config/stack.json` and `config/storage.json` (`scripts/drift-policy.mjs`). `stack:config` asks Docker Compose to render all profiles without starting them.
 
 Review `docs/inventory.generated.md` before sharing it. Benchmark results and prompt data stay outside Git unless deliberately anonymized.

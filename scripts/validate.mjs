@@ -1,5 +1,16 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { canonicalImages, composeImageDefaults, envImageProblems, gatewayPortProblems, imageCopyProblems, storagePathProblems } from "./drift-policy.mjs";
+import {
+  assignmentProblems,
+  canonicalImages,
+  composeImageDefaults,
+  dockerfileArgDefaults,
+  envImageProblems,
+  gatewayPortProblems,
+  imageCopyProblems,
+  overlayVersionProblems,
+  storagePathProblems,
+  unparsedImageSources
+} from "./drift-policy.mjs";
 import { gatewayAuthSnippetHasBasicAuth } from "./gateway-policy.mjs";
 import { OLLAMA_STORE_SUBDIR } from "./paths.mjs";
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
@@ -151,16 +162,25 @@ for (const file of documentation) {
   const imageSources = ["../compose.yaml", "../compose.cpu.yaml", ...dockerfiles].map((file) => ({ file: file.slice(3), text: read(file) }));
   const canon = canonicalImages(imageSources);
   const composeDefaults = composeImageDefaults(read("../compose.yaml"));
-  const skillFiles = readdirSync(new URL("../.agents/skills/", import.meta.url), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(new URL(`../.agents/skills/${entry.name}/SKILL.md`, import.meta.url)))
-    .map((entry) => `../.agents/skills/${entry.name}/SKILL.md`);
+  const cpuDefaults = composeImageDefaults(read("../compose.cpu.yaml"));
+  const skillFiles = readdirSync(new URL("../.agents/skills/", import.meta.url), { recursive: true })
+    .map((name) => String(name).replace(/\\/g, "/"))
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => `../.agents/skills/${name}`);
+  const hostOllamaFiles = readdirSync(new URL("./host-ollama/", import.meta.url))
+    .filter((name) => name.endsWith(".md") || name.endsWith(".sh"))
+    .map((name) => `./host-ollama/${name}`);
   const scriptFiles = readdirSync(new URL("./", import.meta.url))
     .filter((name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs") && name !== "drift-policy.mjs")
     .map((name) => `./${name}`);
-  const copies = [...documentation, ...skillFiles, "../.env.example", ...scriptFiles];
+  const copies = [...documentation, ...skillFiles, ...hostOllamaFiles, "../.env.example", ...scriptFiles];
   const ports = new Set(Object.values(stack.gateway.defaultPorts));
   const roots = Object.values(storage.roots);
-  const problems = [...envImageProblems(read("../.env.example"), composeDefaults)];
+  const problems = [
+    ...unparsedImageSources(imageSources),
+    ...envImageProblems(read("../.env.example"), composeDefaults, cpuDefaults),
+    ...overlayVersionProblems(composeDefaults, cpuDefaults)
+  ];
   for (const file of copies) {
     const text = read(file);
     const name = file.replace(/^\.\.?\//, "");
@@ -170,8 +190,14 @@ for (const file of documentation) {
       problems.push(...storagePathProblems(name, text, roots));
     }
   }
-  for (const [name, value] of composeImageDefaults(dockerfiles.map(read).join("\n").replace(/^\s*ARG\s+([A-Z0-9_]+_IMAGE)=(\S+)/gm, "${$1:-$2}"))) {
-    if (composeDefaults.has(name) && composeDefaults.get(name) !== value) problems.push(`docker/*.Dockerfile ARG ${name}=${value} — compose.yaml default is ${composeDefaults.get(name)}`);
+  // The CPU LocalAI tag the runner injects must be the compose.cpu.yaml default exactly.
+  if (cpuDefaults.has("LOCALAI_IMAGE")) {
+    problems.push(...assignmentProblems("scripts/docker.mjs", read("./docker.mjs"), "LOCALAI_IMAGE", cpuDefaults.get("LOCALAI_IMAGE"), "compose.cpu.yaml"));
+  }
+  for (const file of dockerfiles) {
+    for (const [name, value] of dockerfileArgDefaults(read(file))) {
+      if (composeDefaults.has(name) && composeDefaults.get(name) !== value) problems.push(`${file.slice(3)} ARG ${name}=${value} — compose.yaml default is ${composeDefaults.get(name)}`);
+    }
   }
   if (problems.length) throw new Error(`Copied values drifted from their source of truth:\n  ${problems.join("\n  ")}`);
 }
