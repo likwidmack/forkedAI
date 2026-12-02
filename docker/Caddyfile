@@ -15,6 +15,11 @@ import /etc/caddy/snippets/gateway-auth.caddy
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
 	}
+	# Cross-site write guard: a browser tab on another origin must not drive the
+	# gateway. Requests without Origin (SDKs, curl) and same-origin UIs pass.
+	# respond, never error: error would enter handle_errors and reach Ollama.
+	@cross_site_write expression `!({http.request.method} in ['GET', 'HEAD', 'OPTIONS']) && {http.request.header.Origin} != '' && {http.request.header.Origin} != 'https://' + {http.request.hostport}`
+	respond @cross_site_write "cross-site request blocked" 403
 	# Access log (rolled JSON). Request bodies are never logged and credentials
 	# stay redacted because credential logging is deliberately left off.
 	log {

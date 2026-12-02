@@ -108,6 +108,10 @@ Do not place plaintext passwords or CA private keys in Compose, the Caddyfile,
 `.env`, or Git. Until the follow-up is complete, keep
 `GAIC_BIND_ADDRESS=127.0.0.1`.
 
+## Cross-site write guard
+
+The gateway's `(local_security)` snippet in [`docker/Caddyfile`](../docker/Caddyfile) answers `403` (`cross-site request blocked`) to any request whose method is not `GET`, `HEAD`, or `OPTIONS` and whose `Origin` header differs from `https://` plus the request host and port. This stops a web page on another origin from driving the loopback gateway through the visitor's browser. Clients that send no `Origin` header, such as SDKs and `curl`, and browser UIs posting to their own origin are unaffected. A LAN `GATEWAY_HOSTNAME` keeps working because the comparison uses the request host. The guard uses `respond`, not `error`, so a blocked `:8443` request never reaches the Ollama `handle_errors` fallback.
+
 ## Preparing an exposure change
 
 Keep the localhost default until the controls required by the selected option are ready. Before changing `.env` or a Compose override:
