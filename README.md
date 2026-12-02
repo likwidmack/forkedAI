@@ -222,7 +222,7 @@ npm run stack -- stop stable-diffusion
 
 `smoke --run` is for NVIDIA workstations only (starts/stops profiles; not for CI).
 `switch` and `up` accept `--require-ready` and `--skip-ready` for profile artifact
-readiness. Non-loopback `GAIC_BIND_ADDRESS` requires a Caddy basicauth snippet;
+readiness. Non-loopback `GAIC_BIND_ADDRESS` requires a Caddy `basic_auth` snippet;
 see [Network security](docs/network-security.md).
 
 ### Models, media, and forks

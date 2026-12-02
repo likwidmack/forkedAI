@@ -165,6 +165,19 @@ Important caveats:
 - See [scripts/host-ollama/README.md](../scripts/host-ollama/README.md) and
   [host-tuning.md](../scripts/host-ollama/host-tuning.md).
 
+## Upgrading
+
+Compose now binds `MODEL_ROOT/models` to `/root/.ollama/models` and
+`RUNTIME_ROOT/ollama` to `/root/.ollama`. Both host folders must exist before
+the service starts.
+
+1. Re-run `npm run media -- init` to create them. `npm run models -- ready ollama`
+   reports either one as missing.
+2. Earlier host-wrapper use stored models directly under `MODEL_ROOT`. If
+   `MODEL_ROOT/blobs` or `MODEL_ROOT/manifests` exist, move their contents into
+   `MODEL_ROOT/models/` yourself; the hub never moves user data.
+3. The old `MODEL_ROOT/id_ed25519` is unused. The owner may remove it.
+
 ## Troubleshooting
 
 - **Slow on CPU:** Prefer smaller models (for example `llama3.2`) or set

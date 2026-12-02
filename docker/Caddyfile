@@ -3,6 +3,7 @@
 	order handle_errors before reverse_proxy
 	# Keep the cross-site guard (respond) ahead of handle/handle_path/route subroutes; basic_auth still runs first.
 	order respond before handle
+	# Note: this order is global; a future site-level catch-all `respond` would pre-empt `handle` blocks.
 }
 
 # Named snippet (gateway_auth) comes from the mounted runtime file. Default is the
@@ -15,7 +16,7 @@ import /etc/caddy/snippets/gateway-auth.caddy
 	header {
 		-Server
 		X-Content-Type-Options "nosniff"
-		Referrer-Policy "no-referrer"
+		Referrer-Policy "same-origin"
 	}
 	# Cross-site write guard: a browser tab on another origin must not drive the
 	# gateway. Requests without Origin (SDKs, curl) and same-origin UIs pass.
@@ -61,7 +62,7 @@ import /etc/caddy/snippets/gateway-auth.caddy
 }
 
 # GATEWAY_HOSTNAME defaults to localhost for loopback. Set a LAN/VPN DNS name
-# only together with GAIC_BIND_ADDRESS, firewall rules, and basicauth.
+# only together with GAIC_BIND_ADDRESS, firewall rules, and basic_auth.
 https://{$GATEWAY_HOSTNAME:localhost}:8443 {
 	import local_security
 	handle /v1/models* {

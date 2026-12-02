@@ -17,6 +17,26 @@ function layout() {
 const quiet = () => {};
 
 describe("promotePath", () => {
+  it("warns and still promotes when deleting the aside copy fails", () => {
+    const dir = layout();
+    const source = path.join(dir, "inbox", "vae", "a.safetensors");
+    const target = path.join(dir, "models", "vae", "a.safetensors");
+    writeFileSync(source, "new");
+    writeFileSync(target, "old");
+    const lines = [];
+    const result = promotePath(source, target, {
+      force: true,
+      now: () => 42,
+      log: (line) => lines.push(line),
+      remove: () => {
+        throw new Error("EBUSY");
+      }
+    });
+    assert.equal(result, "promoted");
+    assert.equal(readFileSync(target, "utf8"), "new");
+    assert.ok(lines.some((line) => line.includes("WARN") && line.includes(`${target}.replaced-42`)));
+  });
+
   it("moves a new file into the catalog", () => {
     const dir = layout();
     const source = path.join(dir, "inbox", "vae", "a.safetensors");

@@ -177,7 +177,15 @@
           "id": "models-root",
           "kind": "directory",
           "storageRoot": "models",
-          "purpose": "Shared model root (MODEL_ROOT); Ollama mounts only MODEL_ROOT/models as /root/.ollama/models"
+          "relativePath": "models",
+          "purpose": "MODEL_ROOT/models, mounted as /root/.ollama/models (created by npm run media -- init)"
+        },
+        {
+          "id": "ollama-runtime",
+          "kind": "directory",
+          "storageRoot": "runtime",
+          "relativePath": "ollama",
+          "purpose": "RUNTIME_ROOT/ollama, mounted as /root/.ollama for the Ollama identity key (created by npm run media -- init)"
         }
       ],
       "stronglyRecommended": []

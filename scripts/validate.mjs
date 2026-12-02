@@ -302,6 +302,7 @@ if (!/^\s*@cross_site_write\s/m.test(caddySecurity)) throw new Error("Caddy loca
 if (!/^\s*respond @cross_site_write\b.*\b403\b/m.test(caddySecurity)) throw new Error("Caddy local_security must contain 'respond @cross_site_write ... 403'");
 if (/^\s*error @cross_site_write\b/m.test(caddyfile)) throw new Error("Caddy must respond (not error) for @cross_site_write: error would trigger handle_errors and reach Ollama");
 if (!/^\s*order respond before handle\s*$/m.test(caddyfile)) throw new Error("Caddy global options must contain 'order respond before handle': the cross-site guard must run before handle subroutes");
+if (!/^\s*Referrer-Policy "same-origin"\s*$/m.test(caddySecurity)) throw new Error("Caddy local_security must set Referrer-Policy \"same-origin\": no-referrer makes browsers send Origin: null on same-origin form POSTs, which the cross-site guard rejects");
 if (caddyfile.includes("log_credentials")) throw new Error("Caddy must not enable log_credentials; access logs must keep credentials redacted");
 if (!compose.includes("gateway-auth.caddy")) throw new Error("Compose must mount the gateway-auth snippet");
 if (!envKeys.has("GATEWAY_HOSTNAME")) throw new Error(".env.example is missing GATEWAY_HOSTNAME");

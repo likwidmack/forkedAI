@@ -71,7 +71,7 @@ is disabled, configuration is mounted read-only, and CA state is persisted under
 
 **Access log.** Every site writes a JSON access log to
 `RUNTIME_ROOT/caddy/data/access.log`, rolled at 10 MiB with 5 files kept. It
-records no request bodies, and credentials stay redacted.
+records no request bodies. `Authorization` and `Cookie` headers stay redacted, but full request URIs are logged, so tokens passed in query strings (`?token=`, `?key=`) are written in clear.
 
 The gateway is deliberately unauthenticated while it remains bound to loopback;
 HTTPS protects transport and server identity but does not authorize a client.
@@ -110,7 +110,7 @@ Do not place plaintext passwords or CA private keys in Compose, the Caddyfile,
 
 ## Cross-site write guard
 
-The gateway's `(local_security)` snippet in [`docker/Caddyfile`](../docker/Caddyfile) answers `403` (`cross-site request blocked`) to any request whose method is not `GET`, `HEAD`, or `OPTIONS` and whose `Origin` header differs from `https://` plus the request host and port. This stops a web page on another origin from driving the loopback gateway through the visitor's browser. Clients that send no `Origin` header, such as SDKs and `curl`, and browser UIs posting to their own origin are unaffected. A LAN `GATEWAY_HOSTNAME` keeps working because the comparison uses the request host. The guard uses `respond`, not `error`, so a blocked `:8443` request never reaches the Ollama `handle_errors` fallback.
+The gateway's `(local_security)` snippet in [`docker/Caddyfile`](../docker/Caddyfile) answers `403` (`cross-site request blocked`) to any request whose method is not `GET`, `HEAD`, or `OPTIONS` and whose `Origin` header differs from `https://` plus the request host and port. This stops a web page on another origin from driving the loopback gateway through the visitor's browser. Clients that send no `Origin` header, such as SDKs and `curl`, and browser UIs posting to their own origin are unaffected. The same snippet sets `Referrer-Policy "same-origin"` because `no-referrer` makes browsers send `Origin: null` on same-origin form posts. Clients that send their own `Origin` are blocked on writes: VS Code webviews (`vscode-webview://`) and Electron, Tauri, or Obsidian apps (`app://`, `tauri://`). Call the gateway from a client that sends no `Origin`, or adjust the `@cross_site_write` expression locally. An allowlist for such clients is a planned follow-up. A LAN `GATEWAY_HOSTNAME` keeps working because the comparison uses the request host. The guard uses `respond`, not `error`, so a blocked `:8443` request never reaches the Ollama `handle_errors` fallback.
 
 ## Preparing an exposure change
 
@@ -198,7 +198,7 @@ If independently managed Compose projects must communicate, create a network exp
 
 ```powershell
 npm run stack:config
-npm run stack -- up all
+npm run stack -- up inference
 docker network inspect gaic-edge gaic-inference gaic-media
 docker ps --format "table {{.Names}}\t{{.Ports}}\t{{.Networks}}"
 ```

@@ -24,6 +24,12 @@ describe("gateway bind policy", () => {
     assert.equal(gatewayAuthSnippetHasBasicAuth("(gateway_auth) {\r\n\tbasic_auth {\r\n\t\tuser hash\r\n\t}\r\n}\r\n"), true);
   });
 
+  it("accepts a path-scoped basic_auth (known limit: operators must not scope it)", () => {
+    // The check only looks for a basic_auth directive; it cannot tell that
+    // `/admin/*` leaves the rest of the gateway open. Never scope this snippet.
+    assert.equal(gatewayAuthSnippetHasBasicAuth("(gateway_auth) {\n\tbasic_auth /admin/* {\n\t\tuser hash\n\t}\n}\n"), true);
+  });
+
   it("ignores basic_auth mentioned only in comments", () => {
     assert.equal(gatewayAuthSnippetHasBasicAuth("# TODO basicauth\n(gateway_auth) {\n}\n"), false);
     assert.equal(gatewayAuthSnippetHasBasicAuth("(gateway_auth) {\n\t# basic_auth bcrypt {\n\t#\tuser hash\n\t# }\n}\n"), false);

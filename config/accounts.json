@@ -19,7 +19,7 @@
         "tamaramack/superpowers-pr",
         "tamaramack/ui-ux-pro-max-skill-pr"
       ],
-      "purpose": "Own and synchronize the managed AI forks",
+      "purpose": "Own and synchronize the managed AI and agent-skills forks",
       "sshHost": "github.com"
     }
   },

@@ -11,10 +11,11 @@ export function asidePath(target, now = Date.now()) {
 /**
  * Promote `source` to `target`. With `force`, an existing target is renamed
  * aside first and deleted only after the new item is in place; if the move
- * fails, the old target is restored.
+ * fails, the old target is restored. If deleting the aside copy fails after a
+ * successful move, a warning names the leftover path and the call still succeeds.
  * @returns {"dry-run" | "promoted"}
  */
-export function promotePath(source, target, { dryRun = false, force = false, log = console.log, now = Date.now } = {}) {
+export function promotePath(source, target, { dryRun = false, force = false, log = console.log, now = Date.now, remove = rmSync } = {}) {
   if (!existsSync(source)) throw new Error(`Missing staging path: ${source}`);
   const replacing = existsSync(target);
   if (replacing && !force) throw new Error(`Destination exists (pass --force to replace): ${target}`);
@@ -34,7 +35,13 @@ export function promotePath(source, target, { dryRun = false, force = false, log
     }
     throw error;
   }
-  if (aside) rmSync(aside, { recursive: true, force: true });
+  if (aside) {
+    try {
+      remove(aside, { recursive: true, force: true });
+    } catch (error) {
+      log(`WARN  Promoted, but could not delete the replaced copy; remove it manually: ${aside} (${error.message})`);
+    }
+  }
   log(`Promoted ${source} -> ${target}`);
   return "promoted";
 }

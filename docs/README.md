@@ -65,4 +65,4 @@ models, GPU details, and Docker state; review it before sharing.
 `docs/superpowers/` and `docs/plans/` hold dated design specs and
 implementation plans used while landing the current ops surface. Prefer the
 guides above for day-to-day operation; treat the August to September 2026 notes
-as historical context, not the live index. Each carries a status banner.
+as historical context, not the live index. Each historical note carries a status banner.

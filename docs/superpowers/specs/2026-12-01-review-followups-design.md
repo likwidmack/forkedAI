@@ -15,7 +15,11 @@ high- and medium-severity code findings are already fixed on this branch
 2. **Cross-site write guard.** Caddy answers `403` to any request whose method is
    not `GET`, `HEAD`, or `OPTIONS` and whose `Origin` header is present and is
    not `https://<the request's Host header>`. Requests without `Origin` (SDKs,
-   curl, IDEs) and same-origin browser UIs are unaffected. The block must not
+   curl) and same-origin browser UIs are unaffected. Clients that send their own
+   `Origin` (VS Code webviews `vscode-webview://`, Electron/Tauri/Obsidian
+   `app://`, `tauri://`) are blocked on writes; the workaround is a client that
+   sends no `Origin` or a local edit of the `@cross_site_write` expression. An
+   allowlist is a planned follow-up. The block must not
    reach `handle_errors`, which would forward it to Ollama on `:8443`.
 3. **Safer fork updates.** `npm run repos:update` fast-forwards a fork only when
    its checked-out branch is the upstream default branch.
