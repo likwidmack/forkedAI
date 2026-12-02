@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import process from "node:process";
 import { hostPath } from "./paths.mjs";
+import { assertUpdatable } from "./repo-policy.mjs";
 
 const config = JSON.parse(readFileSync(new URL("../config/repos.json", import.meta.url)));
 const action = process.argv[2] ?? "status";
@@ -43,8 +44,7 @@ for (const repo of config.repositories) {
     console.log(`  Branch: ${branch}`);
     console.log(`  Worktree: ${dirty ? "DIRTY — update blocked" : "clean"}`);
     if (action === "update") {
-      if (dirty) throw new Error("refusing to merge into a dirty worktree");
-      if (branch === "(detached)") throw new Error("refusing to update detached HEAD");
+      assertUpdatable({ branch, upstreamDefault: upstream, dirty });
       console.log(`  Fast-forwarding from upstream/${upstream}...`);
       git(path, ["merge", "--ff-only", `upstream/${upstream}`], true);
     } else {
