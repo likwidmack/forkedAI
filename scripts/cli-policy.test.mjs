@@ -18,6 +18,7 @@ import {
   assertCpuAllowsService,
   assertGpuPreflight,
   assertHostOllamaGpuPreflight,
+  assertProfilesShareGpuSafely,
   computePowerLimitWatts,
   gpuConflictsForProfile,
   gpuServicesForProfile,
@@ -31,6 +32,7 @@ import {
   parsePowerWatts,
   parseProfileCommand,
   planPowerCapAction,
+  powerCapIsDryRun,
   assertSmokeRunAllowed,
   readinessAction,
   smokeMatrix
@@ -219,6 +221,17 @@ describe("stack GPU and CPU policy", () => {
     assert.equal(plan.warnStaleGpu, false);
   });
 
+  it("blocks one up request that would start several GPU services", () => {
+    const all = ["inference", "rag", "media", "comfy", "ollama"];
+    assert.throws(() => assertProfilesShareGpuSafely(gpuExclusive, "nvidia", all), /GPU conflict/);
+    assert.throws(() => assertProfilesShareGpuSafely(gpuExclusive, "nvidia", ["media", "comfy"]), /GPU conflict/);
+    assert.doesNotThrow(() => assertProfilesShareGpuSafely(gpuExclusive, "nvidia", ["inference", "rag"]));
+    assert.doesNotThrow(() => assertProfilesShareGpuSafely(gpuExclusive, "nvidia", ["media"]));
+    assert.doesNotThrow(() => assertProfilesShareGpuSafely(gpuExclusive, "nvidia", all, { allowShare: true }));
+    assert.doesNotThrow(() => assertProfilesShareGpuSafely(gpuExclusive, "nvidia", all, { gpuExclusiveEnabled: false }));
+    assert.doesNotThrow(() => assertProfilesShareGpuSafely(gpuExclusive, "cpu", ["inference", "ollama"]));
+  });
+
   it("blocks up when another GPU service is running", () => {
     assert.throws(
       () => assertGpuPreflight(gpuExclusive, "nvidia", "media", ["localai"], { allowShare: false }),
@@ -349,6 +362,13 @@ describe("stack GPU and CPU policy", () => {
     const alreadyAtTarget = planPowerCapAction({ maxWatts: 600, currentWatts: 510, minWatts: 400, percent: 85, dryRun: true });
     assert.equal(alreadyAtTarget.kind, "dry-run-preview");
     assert.ok(alreadyAtTarget.messages.some((m) => m.includes("would make no change")));
+  });
+
+  it("gpu:cap-power is a dry run unless --apply is passed", () => {
+    assert.equal(powerCapIsDryRun([]), true);
+    assert.equal(powerCapIsDryRun(["--dry-run"]), true);
+    assert.equal(powerCapIsDryRun(["--apply"]), false);
+    assert.equal(powerCapIsDryRun(["--apply", "--dry-run"]), true);
   });
 
   it("gpu:cap-power refuses to plan an apply below the GPU's minimum power limit", () => {

@@ -4,13 +4,14 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import process from "node:process";
-import { assertGatewayAuthForBind, isLoopbackBind } from "./gateway-policy.mjs";
+import { assertGatewayAuthForBind, effectiveBindAddress, isLoopbackBind, parseDotenv } from "./gateway-policy.mjs";
 import { hostPath, isAutoComputeEnv, resolveComputeMode } from "./paths.mjs";
 import {
   assertBackendAllowed,
   assertCpuAllowsProfile,
   assertCpuAllowsService,
   assertGpuPreflight,
+  assertProfilesShareGpuSafely,
   assertSmokeRunAllowed,
   gatewayModelsUrl,
   gatewayProbeTargets,
@@ -178,13 +179,20 @@ function gatewayAuthPath() {
   return path.join(hostPath(storage.roots.runtime), "caddy", "gateway-auth.caddy");
 }
 
+// Compose also reads the project .env, so the guard must see the same value.
+function bindAddressForCompose() {
+  const dotenvPath = path.join(root, ".env");
+  const dotenv = existsSync(dotenvPath) ? parseDotenv(readFileSync(dotenvPath, "utf8")) : {};
+  return effectiveBindAddress(process.env, dotenv);
+}
+
 function enforceGatewayAuthPolicy() {
-  const bindAddress = process.env.GAIC_BIND_ADDRESS ?? "127.0.0.1";
+  const bindAddress = bindAddressForCompose();
   const authPath = gatewayAuthPath();
   const authSnippetText = existsSync(authPath) ? readFileSync(authPath, "utf8") : "";
   assertGatewayAuthForBind({ bindAddress, authSnippetText });
   if (!isLoopbackBind(bindAddress)) {
-    console.log(`Gateway bind ${bindAddress}: basicauth snippet OK at ${authPath}`);
+    console.log(`Gateway bind ${bindAddress}: basic_auth snippet OK at ${authPath}`);
   }
 }
 
@@ -386,7 +394,7 @@ if (command === "doctor") {
     const value = hostPath(item);
     console.log(`${existsSync(value) ? "OK" : "MISSING"}  ${item.name}: ${value}`);
   }
-  const bindAddress = process.env.GAIC_BIND_ADDRESS ?? "127.0.0.1";
+  const bindAddress = bindAddressForCompose();
   const authPath = gatewayAuthPath();
   console.log("\nGateway exposure:");
   console.log(`Bind: ${bindAddress}${isLoopbackBind(bindAddress) ? " (loopback)" : " (non-loopback)"}`);
@@ -412,7 +420,7 @@ if (command === "doctor") {
     const powerLimit = Number.parseFloat(fields[8]);
     const powerMax = Number.parseFloat(fields[9]);
     if (Number.isFinite(powerLimit) && Number.isFinite(powerMax) && Math.round(powerLimit) >= Math.round(powerMax)) {
-      console.warn(`WARN  GPU power limit is uncapped (${fields[8]} = max). Run \`npm run gpu:cap-power\` for headroom.`);
+      console.warn(`WARN  GPU power limit is uncapped (${fields[8]} = max). Preview a cap with \`npm run gpu:cap-power\`, then apply with \`npm run gpu:cap-power -- --apply\`.`);
     }
   }
   const activeGpu = runningGpuServices();
@@ -463,6 +471,10 @@ else if (command === "up") {
   const profiles = profile === "all" ? stack.profiles : [profile];
   for (const item of profiles) if (!stack.profiles.includes(item)) throw new Error(`Unknown profile: ${item}`);
   enforceGatewayAuthPolicy();
+  assertProfilesShareGpuSafely(gpuExclusive, computeMode, profiles, {
+    allowShare: flags.has("allow-gpu-share"),
+    gpuExclusiveEnabled: gpuExclusiveEnabled()
+  });
   const runningGpu = runningGpuServices();
   for (const item of profiles) {
     assertGpuPreflight(gpuExclusive, computeMode, item, runningGpu, {

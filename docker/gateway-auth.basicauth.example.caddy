@@ -3,7 +3,7 @@
 #   docker run --rm caddy:2.11.4-alpine caddy hash-password
 # Then set GAIC_BIND_ADDRESS to a LAN/VPN address only after firewall checks.
 (gateway_auth) {
-	basicauth bcrypt {
+	basic_auth bcrypt {
 		operator JDJhJDE0JEVYQU1QTEVfSEFTSF9SRVBMQUNFX1dJVEhfUkVBTF9IQVNI
 	}
 }

@@ -72,6 +72,22 @@ export function assertGpuPreflight(gpuExclusive, computeMode, profile, runningGp
 }
 
 /**
+ * One `up` request must not start more than one GPU-exclusive service itself
+ * (for example `up all` on an idle host). Services that are already running
+ * are checked separately by assertGpuPreflight.
+ */
+export function assertProfilesShareGpuSafely(gpuExclusive, computeMode, profiles, { allowShare = false, gpuExclusiveEnabled = true } = {}) {
+  if (computeMode === "cpu" || !gpuExclusiveEnabled || allowShare) return;
+  const needed = new Set();
+  for (const profile of profiles) for (const service of gpuServicesForProfile(gpuExclusive, profile)) needed.add(service);
+  if (needed.size > 1) {
+    throw new Error(
+      `GPU conflict: profiles ${profiles.join(", ")} would start ${[...needed].join(", ")} together on one GPU. Start one GPU profile at a time, or pass --allow-gpu-share.`
+    );
+  }
+}
+
+/**
  * Host-native Ollama competes with every Compose GPU-exclusive service.
  * Refuse when any are running unless share is explicitly allowed.
  */
@@ -237,6 +253,15 @@ export function parsePowerWatts(raw, label) {
     throw new Error(`nvidia-smi returned an unusable ${label} value: ${raw && raw.length ? raw : "(empty)"}`);
   }
   return value;
+}
+
+/**
+ * `gpu:cap-power` previews by default and changes host GPU state only with an
+ * explicit `--apply`. `--dry-run` always wins, so a mixed command stays safe.
+ * @param {string[]} args CLI arguments after the script path
+ */
+export function powerCapIsDryRun(args) {
+  return args.includes("--dry-run") || !args.includes("--apply");
 }
 
 /**

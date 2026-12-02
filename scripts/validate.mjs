@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gatewayAuthSnippetHasBasicAuth } from "./gateway-policy.mjs";
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
 const config = JSON.parse(readFileSync(new URL("../config/repos.json", import.meta.url)));
 const accounts = JSON.parse(readFileSync(new URL("../config/accounts.json", import.meta.url)));
@@ -292,6 +293,10 @@ const emptyAuthBody = emptyAuth
   .split("\n")
   .filter((line) => !line.trim().startsWith("#"))
   .join("\n");
-if (/\bbasicauth\b/i.test(emptyAuthBody)) throw new Error("gateway-auth.empty.caddy must not enable basicauth");
+if (/(^|\s)basic_?auth\b/i.test(emptyAuthBody)) throw new Error("gateway-auth.empty.caddy must not enable basic_auth");
+const exampleAuth = readFileSync(new URL("../docker/gateway-auth.basicauth.example.caddy", import.meta.url), "utf8");
+if (!gatewayAuthSnippetHasBasicAuth(exampleAuth)) {
+  throw new Error("gateway-auth.basicauth.example.caddy must pass the gateway basic_auth policy");
+}
 console.log("Storage, model, media, and Compose configuration is valid.");
 
