@@ -45,7 +45,7 @@ jobs:
         if: steps.skip_gate.outputs.skip_ci != 'true'
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
 
       - name: Install dependencies

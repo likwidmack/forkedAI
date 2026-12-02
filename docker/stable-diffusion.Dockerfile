@@ -1,4 +1,9 @@
-# syntax=docker/dockerfile:1.19
+# syntax=docker/dockerfile:1.29
+# HOLD: the stable-diffusion-ui fork pins gradio==3.41.2 and transformers==4.30.2
+# (upstream expects torch 2.1.2). Newer PyTorch images change the bundled Python
+# and can break those wheels. CUDA 12.8 is the floor for the RTX 50 series.
+# Reject a Dependabot bump of this line unless a full image build and WebUI
+# smoke test pass.
 FROM pytorch/pytorch:2.8.0-cuda12.8-cudnn9-runtime
 
 ENV DEBIAN_FRONTEND=noninteractive \

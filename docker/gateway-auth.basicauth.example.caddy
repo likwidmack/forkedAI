@@ -1,6 +1,6 @@
 # Example: copy to RUNTIME_ROOT/caddy/gateway-auth.caddy and replace the hash.
 # Generate a bcrypt hash (never commit the plaintext password):
-#   docker run --rm caddy:2.11.4-alpine caddy hash-password
+#   docker run --rm caddy:2.11.9-alpine caddy hash-password
 # Then set GAIC_BIND_ADDRESS to a LAN/VPN address only after firewall checks.
 (gateway_auth) {
 	basic_auth bcrypt {

@@ -1,5 +1,5 @@
-# syntax=docker/dockerfile:1.19
-ARG PYTORCH_IMAGE=pytorch/pytorch:2.13.0-cuda13.0-cudnn9-runtime
+# syntax=docker/dockerfile:1.29
+ARG PYTORCH_IMAGE=pytorch/pytorch:2.15.0-cuda13.4-cudnn9-runtime
 FROM ${PYTORCH_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive \

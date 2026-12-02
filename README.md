@@ -183,7 +183,7 @@ Scripts are defined in [`package.json`](package.json). Keywords:
 ![Clients reach LocalAI, Ollama, PrivateGPT and the media UIs through one Caddy gateway on loopback; the npm runner reads config and starts one Compose profile; engines read the shared model tree](docs/diagrams/architecture.svg)
 
 The drawing is generated from [docs/diagrams/architecture.archgram.yaml](docs/diagrams/architecture.archgram.yaml);
-`npx archgram@0.10.1 check` on that spec fails when a part or line it cites is gone.
+`npx archgram@0.13.1 check` on that spec fails when a part or line it cites is gone.
 
 | Script                            | What it does                                                                                       |
 | --------------------------------- | -------------------------------------------------------------------------------------------------- |

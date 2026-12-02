@@ -1,4 +1,16 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import {
+  assignmentProblems,
+  canonicalImages,
+  composeImageDefaults,
+  dockerfileArgDefaults,
+  envImageProblems,
+  gatewayPortProblems,
+  imageCopyProblems,
+  overlayVersionProblems,
+  storagePathProblems,
+  unparsedImageSources
+} from "./drift-policy.mjs";
 import { gatewayAuthSnippetHasBasicAuth } from "./gateway-policy.mjs";
 import { OLLAMA_STORE_SUBDIR } from "./paths.mjs";
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
@@ -143,11 +155,63 @@ for (const file of documentation) {
     if (!existsSync(target)) throw new Error(`Broken documentation link in ${file}: ${match[1]}`);
   }
 }
+// Drift: copies of image tags, gateway ports and storage roots must match their source of truth.
+{
+  const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
+  const dockerfiles = readdirSync(new URL("../docker/", import.meta.url)).filter((name) => name.endsWith(".Dockerfile")).map((name) => `../docker/${name}`);
+  const imageSources = ["../compose.yaml", "../compose.cpu.yaml", ...dockerfiles].map((file) => ({ file: file.slice(3), text: read(file) }));
+  const canon = canonicalImages(imageSources);
+  const composeDefaults = composeImageDefaults(read("../compose.yaml"));
+  const cpuDefaults = composeImageDefaults(read("../compose.cpu.yaml"));
+  const skillFiles = readdirSync(new URL("../.agents/skills/", import.meta.url), { recursive: true })
+    .map((name) => String(name).replace(/\\/g, "/"))
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => `../.agents/skills/${name}`);
+  const hostOllamaFiles = readdirSync(new URL("./host-ollama/", import.meta.url))
+    .filter((name) => name.endsWith(".md") || name.endsWith(".sh"))
+    .map((name) => `./host-ollama/${name}`);
+  const scriptFiles = readdirSync(new URL("./", import.meta.url))
+    .filter((name) => name.endsWith(".mjs") && !name.endsWith(".test.mjs") && name !== "drift-policy.mjs")
+    .map((name) => `./${name}`);
+  const copies = [...documentation, ...skillFiles, ...hostOllamaFiles, "../.env.example", ...scriptFiles];
+  const ports = new Set(Object.values(stack.gateway.defaultPorts));
+  const roots = Object.values(storage.roots);
+  const problems = [
+    ...unparsedImageSources(imageSources),
+    ...envImageProblems(read("../.env.example"), composeDefaults, cpuDefaults),
+    ...overlayVersionProblems(composeDefaults, cpuDefaults)
+  ];
+  for (const file of copies) {
+    const text = read(file);
+    const name = file.replace(/^\.\.?\//, "");
+    problems.push(...imageCopyProblems(name, text, canon));
+    if (file.endsWith(".md")) {
+      problems.push(...gatewayPortProblems(name, text, ports));
+      problems.push(...storagePathProblems(name, text, roots));
+    }
+  }
+  // The CPU LocalAI tag the runner injects must be the compose.cpu.yaml default exactly.
+  if (cpuDefaults.has("LOCALAI_IMAGE")) {
+    problems.push(...assignmentProblems("scripts/docker.mjs", read("./docker.mjs"), "LOCALAI_IMAGE", cpuDefaults.get("LOCALAI_IMAGE"), "compose.cpu.yaml"));
+  }
+  for (const file of dockerfiles) {
+    for (const [name, value] of dockerfileArgDefaults(read(file))) {
+      if (composeDefaults.has(name) && composeDefaults.get(name) !== value) problems.push(`${file.slice(3)} ARG ${name}=${value} — compose.yaml default is ${composeDefaults.get(name)}`);
+    }
+  }
+  if (problems.length) throw new Error(`Copied values drifted from their source of truth:\n  ${problems.join("\n  ")}`);
+}
 for (const file of ["../compose.yaml", "../compose.cpu.yaml", "../.dockerignore", "../docker/Caddyfile", "../docker/gateway-auth.empty.caddy", "../docker/gateway-auth.basicauth.example.caddy", "../docker/stable-diffusion.Dockerfile", "../docker/comfy-frontend.Dockerfile", "../docker/comfyui.Dockerfile", "../scripts/paths.mjs"]) if (!existsSync(new URL(file, import.meta.url))) throw new Error(`Missing container artifact: ${file}`);
 const gitignore = readFileSync(new URL("../.gitignore", import.meta.url), "utf8");
 for (const pattern of [".env.*", "docs/inventory.generated.md", "*.gguf", "*.safetensors", "*.sqlite", "documents/", "media/", "models/", "/shared/"]) if (!gitignore.includes(pattern)) throw new Error("Git privacy rules are missing " + pattern);
 const ciWorkflow = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 if (!ciWorkflow.includes("name: Local parity")) throw new Error("CI must define a job named Local parity");
+const dependabot = readFileSync(new URL("../.github/dependabot.yml", import.meta.url), "utf8");
+for (const [ecosystem, directory] of [["docker", "/docker"], ["docker-compose", "/"]]) {
+  if (!new RegExp(`package-ecosystem: ${ecosystem}\\s*\\n\\s*directory: ${directory.replace("/", "\\/")}\\s*\\n`).test(dependabot)) {
+    throw new Error(`.github/dependabot.yml must keep monthly ${ecosystem} image updates for ${directory} (drift checks guard the copies)`);
+  }
+}
 if (!ciWorkflow.includes("npm test")) throw new Error("CI Local parity must run npm test");
 const dockerignore = readFileSync(new URL("../.dockerignore", import.meta.url), "utf8");
 for (const pattern of ["**", "!docker/", "!docker/**"]) if (!dockerignore.includes(pattern)) throw new Error("Docker build-context rules are missing " + pattern);
@@ -177,7 +241,8 @@ if (!envKeys.has("GAIC_COMPUTE")) throw new Error(".env.example is missing GAIC_
 for (const variable of new Set([...compose.matchAll(/\$\{([A-Z][A-Z0-9_]*)(?::-[^}]*)?\}/g)].map((match) => match[1]))) {
   if (!envKeys.has(variable)) throw new Error(`.env.example is missing Compose variable ${variable}`);
 }
-if (!composeCpu.includes("localai/localai:v4.8.0")) throw new Error("compose.cpu.yaml must default LocalAI to the CPU image tag");
+// Version-agnostic: the drift check keeps the GPU and CPU versions equal.
+if (!/\$\{LOCALAI_IMAGE:-localai\/localai:v[\d.]+\}/.test(composeCpu)) throw new Error("compose.cpu.yaml must default LocalAI to the plain CPU image tag (no -gpu-* variant)");
 if (!composeCpu.includes("!reset")) throw new Error("compose.cpu.yaml must reset NVIDIA device reservations");
 for (const service of ["localai", "stable-diffusion", "comfy-backend", "ollama"]) {
   if (!composeCpu.includes(`  ${service}:`)) throw new Error(`compose.cpu.yaml is missing ${service}`);

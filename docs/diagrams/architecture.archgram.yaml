@@ -15,7 +15,7 @@ nodes:
   - { id: compose, kind: service, label: Docker Compose, note: starts one profile, tech: docker, source: ../../compose.yaml }
   - { id: caddy, kind: service, label: Caddy gateway, note: only published ports, tech: caddy, frame: edge, source: ../../docker/Caddyfile }
   - { id: localai, kind: model, label: LocalAI, note: primary OpenAI engine, frame: inference, source: ../../compose.yaml }
-  - { id: ollama, kind: model, label: Ollama, note: fallback engine, tech: ollama, frame: inference, source: ../../docker/ollama.Dockerfile }
+  - { id: ollama, kind: model, label: Fallback engine, note: Ollama, tech: ollama, frame: inference, source: ../../docker/ollama.Dockerfile }
   - { id: privategpt, kind: service, label: PrivateGPT, note: RAG over documents, frame: inference, source: ../../compose.yaml }
   - { id: media, kind: service, label: Media UIs, note: "Stable Diffusion, ComfyUI", variant: multi, frame: medianet, source: [../../docker/stable-diffusion.Dockerfile, ../../docker/comfyui.Dockerfile, ../../docker/comfy-frontend.Dockerfile] }
   - { id: models, kind: storage, label: MODEL_ROOT, note: shared model tree, source: ../../config/storage.json }

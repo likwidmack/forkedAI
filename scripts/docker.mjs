@@ -63,7 +63,7 @@ const composeEnv = {
   TOOL_ROOT: hostPath(storage.roots.tools)
 };
 if (computeMode === "cpu" && !process.env.LOCALAI_IMAGE) {
-  composeEnv.LOCALAI_IMAGE = "localai/localai:v4.8.0";
+  composeEnv.LOCALAI_IMAGE = "localai/localai:v5.1.1";
 }
 function run(program, args, { capture = false, env = composeEnv, exitOnFailure = true } = {}) {
   const result = spawnSync(program, args, { cwd: root, env, encoding: "utf8", stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit" });
