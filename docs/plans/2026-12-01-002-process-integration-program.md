@@ -119,9 +119,9 @@ Fog until then; it gets its own plan at pickup. Nothing is built for it now.
 
 ## Progress
 
-| Phase                    | Status                                                                                          |
-| ------------------------ | ----------------------------------------------------------------------------------------------- |
-| 1. Close the review      | done on `fix/review-gateway-guards` (8 tasks + final review fixes); waiting for its PR to merge |
-| 2. One source per value  | approved, blocked by Phase 1                                                                    |
-| 3. Automated image bumps | approved, blocked by Phase 2                                                                    |
-| 4. Model router          | gated                                                                                           |
+| Phase                    | Status                                               |
+| ------------------------ | ---------------------------------------------------- |
+| 1. Close the review      | done — merged in likwidmack/likwid-gaic#40 (4319d35) |
+| 2. One source per value  | in progress on `feat/drift-checks`                   |
+| 3. Automated image bumps | approved, blocked by Phase 2                         |
+| 4. Model router          | gated                                                |
