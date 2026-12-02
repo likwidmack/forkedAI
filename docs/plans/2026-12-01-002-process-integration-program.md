@@ -4,7 +4,7 @@ Source: the doc "likwid-gaic: Process and Integration Simplification"
 (2026-12-01) and the 2026-12-01 review. Phase 1 is already planned task by task
 in [2026-12-01-review-followups.md](../superpowers/plans/2026-12-01-review-followups.md).
 
-**Status:** proposed — waiting for approval of the decisions below.
+**Status:** approved 2026-12-01 (D1 check, D3 Dependabot, start Phase 1). D2, D4 and D5 run on their stated defaults.
 
 ## Phases
 
@@ -93,11 +93,11 @@ Fog until then; it gets its own plan at pickup. Nothing is built for it now.
 
 | Decision | Chosen option | Why |
 | --- | --- | --- |
-| D1 Generate or check copies | Check (proposed) | Generating `compose.yaml` or `.env.example` rewrites hand comments and your local edits; a check stops drift with no new build step |
-| D2 Image source of truth | `compose.yaml`, `compose.cpu.yaml`, Dockerfile `ARG` defaults (proposed) | They are what actually runs; every other copy is checked against them |
-| D3 Update bot | Extend the existing Dependabot config (proposed) | Already installed and trusted here; Renovate needs a new GitHub App |
-| D4 Digest pinning | Not now; tags only (proposed) | Digests multiply the copies a bump must touch; revisit after Phase 2 |
-| D5 PR split | Phase 1 = the open branch's PR; Phases 2 and 3 = one new PR (proposed) | Keeps CI runs to two PRs |
+| D1 Generate or check copies | Check (approved) | Generating `compose.yaml` or `.env.example` rewrites hand comments and your local edits; a check stops drift with no new build step |
+| D2 Image source of truth | `compose.yaml`, `compose.cpu.yaml`, Dockerfile `ARG` defaults (default) | They are what actually runs; every other copy is checked against them |
+| D3 Update bot | Extend the existing Dependabot config (approved) | Already installed and trusted here; Renovate needs a new GitHub App |
+| D4 Digest pinning | Not now; tags only (default) | Digests multiply the copies a bump must touch; revisit after Phase 2 |
+| D5 PR split | Phase 1 = the open branch's PR; Phases 2 and 3 = one new PR (default) | Keeps CI runs to two PRs |
 
 ## Not yet specified
 
@@ -113,7 +113,7 @@ Fog until then; it gets its own plan at pickup. Nothing is built for it now.
 
 | Phase | Status |
 | --- | --- |
-| 1. Close the review | planned (8 tasks), not started |
-| 2. One source per value | proposed |
-| 3. Automated image bumps | proposed |
+| 1. Close the review | in progress |
+| 2. One source per value | approved, blocked by Phase 1 |
+| 3. Automated image bumps | approved, blocked by Phase 2 |
 | 4. Model router | gated |
