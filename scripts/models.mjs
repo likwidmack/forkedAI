@@ -22,6 +22,7 @@ import {
   webuiHardLinkPlans
 } from "./model-policy.mjs";
 import { hostPath, pathFlavor, pathModule } from "./paths.mjs";
+import { promotePath } from "./promote.mjs";
 import { bridgeInitExitCode, ensureWebuiDirBridges } from "./webui-share.mjs";
 
 const modelsUrl = new URL("../config/models.json", import.meta.url);
@@ -325,25 +326,6 @@ function parseFlags(argv) {
     else positional.push(token);
   }
   return { flags, positional };
-}
-function promotePath(source, target, { dryRun = false, force = false } = {}) {
-  if (!existsSync(source)) throw new Error(`Missing staging path: ${source}`);
-  if (existsSync(target) && !force) throw new Error(`Destination exists (pass --force to replace): ${target}`);
-  if (dryRun) {
-    console.log(`DRY-RUN  ${source} -> ${target}`);
-    return;
-  }
-  mkdirSync(path.dirname(target), { recursive: true });
-  if (existsSync(target)) rmSync(target, { recursive: true, force: true });
-  try {
-    renameSync(source, target);
-  } catch {
-    const stats = statSync(source);
-    if (stats.isDirectory()) throw new Error(`Cannot promote directory across volumes; move manually: ${source}`);
-    copyFileSync(source, target);
-    rmSync(source, { force: true });
-  }
-  console.log(`Promoted ${source} -> ${target}`);
 }
 function listInbox(root, label) {
   if (!existsSync(root)) {

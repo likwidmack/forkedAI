@@ -116,6 +116,13 @@ describe("promote path policy", () => {
     assert.throws(() => resolveModelPromote("not-a-layout/x.safetensors", allowed), /allowed layout/);
   });
 
+  it("refuses to promote a bare layout directory", () => {
+    assert.throws(() => resolveModelPromote("checkpoints", allowed), /not the layout directory/);
+    assert.throws(() => resolveModelPromote("checkpoints/", allowed), /not the layout directory/);
+    assert.throws(() => resolveModelPromote("checkpoints/./", allowed), /inbox/);
+    assert.throws(() => resolveModelPromote("checkpoints//x.safetensors", allowed), /inbox/);
+  });
+
   it("requires --allow-pickle for pth/ckpt", () => {
     assert.throws(() => resolveModelPromote("checkpoints/x.pth", allowed), /allow-pickle/);
     assert.doesNotThrow(() => resolveModelPromote("checkpoints/x.pth", allowed, { allowPickle: true }));
